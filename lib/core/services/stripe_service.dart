@@ -1,5 +1,7 @@
-import 'dart:async';
+import 'dart:async' as async;
 import 'dart:convert';
+import 'dart:core';
+import 'dart:core' as core;
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
@@ -8,26 +10,28 @@ import 'package:tigerbay_app/core/config/env_config.dart';
 import 'package:tigerbay_app/core/config/stripe_config.dart';
 import 'package:tigerbay_app/core/constants/app_colors.dart';
 
+typedef _PaymentIntentData = core.Map<String, dynamic>;
+
 /// ═══════════════════════════════════════════════════════════════════════════
 /// TigerBay International — Enterprise Stripe Payment Service
 /// ═══════════════════════════════════════════════════════════════════════════
 class StripeService {
   StripeService._();
 
-  static const String _iosReturnUrl = 'io.tigerbay.app://stripe-redirect';
+  static String get _effectiveUrlScheme =>
+      EnvConfig.appScheme.isNotEmpty ? EnvConfig.appScheme : 'io.tigerbay.app';
+
+  static String get _iosReturnUrl => '$_effectiveUrlScheme://stripe-redirect';
 
   static String get _effectivePublishableKey {
     if (Stripe.publishableKey.isNotEmpty) return Stripe.publishableKey;
-    if (StripeConfig.publishableKey.isNotEmpty) return StripeConfig.publishableKey;
+    if (StripeConfig.publishableKey.isNotEmpty)
+      return StripeConfig.publishableKey;
     return EnvConfig.stripePublishableKey;
   }
 
   /// Presents the Stripe Payment Sheet for membership onboarding / paywall.
-  ///
-  /// Executes the native PaymentSheet first. If native presentation encounters
-  /// an iOS transition deadlock or presentation timeout, it seamlessly falls
-  /// back to in-app Safari hosted checkout so the user is never stuck.
-  static Future<StripePaymentResult> presentMembershipPayment({
+  static async.Future<StripePaymentResult> presentMembershipPayment({
     required BuildContext context,
     required String tierName,
     required double amountGbp,
@@ -46,11 +50,13 @@ class StripeService {
 
     final amountPence = (amountGbp * 100).round();
     String paymentIntentId = '';
+    String? clientSecret;
+
     FocusManager.instance.primaryFocus?.unfocus();
 
-    // ── Flow A: Primary Native Payment Sheet ────────────────────────────────
     try {
-      debugPrint('[Stripe] [Step 1] Requesting payment session for $tierName (£$amountGbp)...');
+      debugPrint(
+          '[Stripe] [Step 1] Requesting payment session for $tierName (£$amountGbp)...');
       final intentData = await _createOrFetchPaymentIntent(
         payload: {
           'tier_name': tierName,
@@ -70,11 +76,12 @@ class StripeService {
         },
       );
 
-      final clientSecret = intentData['client_secret'] as String?;
+      clientSecret = intentData['client_secret'] as String?;
       paymentIntentId = (intentData['payment_intent_id'] as String?) ?? '';
 
       if (clientSecret == null || clientSecret.isEmpty) {
-        debugPrint('[Stripe] ❌ Failed to obtain client secret from payment server.');
+        debugPrint(
+            '[Stripe] ❌ Failed to obtain client secret from payment server.');
         return StripePaymentResult(
           success: false,
           error: (intentData['error'] as String?) ??
@@ -89,19 +96,20 @@ class StripeService {
       );
 
       // ── Step 3: MANDATORY VERIFICATION with Stripe ─────────────────────────
-      // On iOS and Android, sheet dismissal / back gestures can complete normally
-      // or return without throwing an explicit cancellation. We NEVER declare
-      // success until Stripe's servers confirm the PaymentIntent status is succeeded.
-      debugPrint('[Stripe] [Step 3] Verifying PaymentIntent status on Stripe servers...');
-      final isPaid = await verifyPaymentIntentStatus(clientSecret: clientSecret);
+      debugPrint(
+          '[Stripe] [Step 3] Verifying PaymentIntent status on Stripe servers...');
+      final isPaid =
+          await verifyPaymentIntentStatus(clientSecret: clientSecret);
       if (isPaid) {
-        debugPrint('[Stripe] ✅ Membership payment verified succeeded: $paymentIntentId');
+        debugPrint(
+            '[Stripe] ✅ Membership payment verified succeeded: $paymentIntentId');
         return StripePaymentResult(
           success: true,
           paymentIntentId: paymentIntentId,
         );
       } else {
-        debugPrint('[Stripe] ⚠️ Payment sheet closed without successful payment.');
+        debugPrint(
+            '[Stripe] ⚠️ Payment sheet closed without successful payment.');
         return const StripePaymentResult(
           success: false,
           cancelled: true,
@@ -109,7 +117,8 @@ class StripeService {
         );
       }
     } on StripeException catch (e) {
-      final msg = (e.error.localizedMessage ?? e.error.message ?? '').toLowerCase();
+      final msg =
+          (e.error.localizedMessage ?? e.error.message ?? '').toLowerCase();
       final isCancel = e.error.code == FailureCode.Canceled ||
           msg.contains('cancel') ||
           msg.contains('dismiss') ||
@@ -120,20 +129,16 @@ class StripeService {
         return const StripePaymentResult(success: false, cancelled: true);
       }
 
-      // If not an explicit cancel, verify whether payment actually succeeded
-      // before surfacing an error (e.g. timeout after 3DS redirect).
-      if (paymentIntentId.isNotEmpty) {
-        final clientSecret = (await _createOrFetchPaymentIntent(
-          payload: {'tier_name': tierName, 'amount': amountPence, 'flow': 'sheet'},
-          amountPence: amountPence,
-          currency: currency,
-          metadata: {},
-        ))['client_secret'] as String?;
-        if (clientSecret != null && clientSecret.isNotEmpty) {
-          final isPaid = await verifyPaymentIntentStatus(clientSecret: clientSecret, maxAttempts: 2);
-          if (isPaid) {
-            return StripePaymentResult(success: true, paymentIntentId: paymentIntentId);
-          }
+      if (clientSecret != null && clientSecret.isNotEmpty) {
+        final isPaid = await verifyPaymentIntentStatus(
+          clientSecret: clientSecret,
+          maxAttempts: 2,
+        );
+        if (isPaid) {
+          return StripePaymentResult(
+            success: true,
+            paymentIntentId: paymentIntentId,
+          );
         }
       }
 
@@ -153,6 +158,19 @@ class StripeService {
         return const StripePaymentResult(success: false, cancelled: true);
       }
 
+      if (clientSecret != null && clientSecret.isNotEmpty) {
+        final isPaid = await verifyPaymentIntentStatus(
+          clientSecret: clientSecret,
+          maxAttempts: 2,
+        );
+        if (isPaid) {
+          return StripePaymentResult(
+            success: true,
+            paymentIntentId: paymentIntentId,
+          );
+        }
+      }
+
       debugPrint('[Stripe] ⚠️ Native presentation error ($e).');
       return StripePaymentResult(
         success: false,
@@ -162,7 +180,7 @@ class StripeService {
   }
 
   /// Presents the Stripe Payment Sheet for table booking deposits.
-  static Future<StripePaymentResult> presentBookingDepositSheet({
+  static async.Future<StripePaymentResult> presentBookingDepositSheet({
     required BuildContext context,
     required String bookingId,
     required String branchId,
@@ -179,11 +197,12 @@ class StripeService {
     }
 
     String paymentIntentId = '';
+    String? clientSecret;
     FocusManager.instance.primaryFocus?.unfocus();
 
-    // ── Flow A: Primary Native Payment Sheet ────────────────────────────────
     try {
-      debugPrint('[Stripe] Starting deposit payment flow for £${(amountPence / 100).toStringAsFixed(2)}...');
+      debugPrint(
+          '[Stripe] Starting deposit payment flow for £${(amountPence / 100).toStringAsFixed(2)}...');
       final intentData = await _createOrFetchPaymentIntent(
         payload: {
           'booking_id': bookingId,
@@ -201,7 +220,7 @@ class StripeService {
         },
       );
 
-      final clientSecret = intentData['client_secret'] as String?;
+      clientSecret = intentData['client_secret'] as String?;
       paymentIntentId = (intentData['payment_intent_id'] as String?) ?? '';
 
       if (clientSecret == null || clientSecret.isEmpty) {
@@ -217,11 +236,13 @@ class StripeService {
         currency: currency,
       );
 
-      // ── Step 2: MANDATORY VERIFICATION with Stripe ─────────────────────────
-      debugPrint('[Stripe] Verifying deposit PaymentIntent status on Stripe servers...');
-      final isPaid = await verifyPaymentIntentStatus(clientSecret: clientSecret);
+      debugPrint(
+          '[Stripe] Verifying deposit PaymentIntent status on Stripe servers...');
+      final isPaid =
+          await verifyPaymentIntentStatus(clientSecret: clientSecret);
       if (isPaid) {
-        debugPrint('[Stripe] ✅ Booking deposit payment verified succeeded: $paymentIntentId');
+        debugPrint(
+            '[Stripe] ✅ Booking deposit payment verified succeeded: $paymentIntentId');
         return StripePaymentResult(
           success: true,
           paymentIntentId: paymentIntentId,
@@ -235,7 +256,8 @@ class StripeService {
         );
       }
     } on StripeException catch (e) {
-      final msg = (e.error.localizedMessage ?? e.error.message ?? '').toLowerCase();
+      final msg =
+          (e.error.localizedMessage ?? e.error.message ?? '').toLowerCase();
       final isCancel = e.error.code == FailureCode.Canceled ||
           msg.contains('cancel') ||
           msg.contains('dismiss') ||
@@ -246,7 +268,21 @@ class StripeService {
         return const StripePaymentResult(success: false, cancelled: true);
       }
 
-      debugPrint('[Stripe] ⚠️ Booking native sheet error: ${e.error.localizedMessage}');
+      if (clientSecret != null && clientSecret.isNotEmpty) {
+        final isPaid = await verifyPaymentIntentStatus(
+          clientSecret: clientSecret,
+          maxAttempts: 2,
+        );
+        if (isPaid) {
+          return StripePaymentResult(
+            success: true,
+            paymentIntentId: paymentIntentId,
+          );
+        }
+      }
+
+      debugPrint(
+          '[Stripe] ⚠️ Booking native sheet error: ${e.error.localizedMessage}');
       return StripePaymentResult(
         success: false,
         error: e.error.localizedMessage ?? 'Booking payment failed.',
@@ -262,6 +298,19 @@ class StripeService {
         return const StripePaymentResult(success: false, cancelled: true);
       }
 
+      if (clientSecret != null && clientSecret.isNotEmpty) {
+        final isPaid = await verifyPaymentIntentStatus(
+          clientSecret: clientSecret,
+          maxAttempts: 2,
+        );
+        if (isPaid) {
+          return StripePaymentResult(
+            success: true,
+            paymentIntentId: paymentIntentId,
+          );
+        }
+      }
+
       debugPrint('[Stripe] ⚠️ Booking native sheet failed ($e).');
       return StripePaymentResult(
         success: false,
@@ -271,31 +320,33 @@ class StripeService {
   }
 
   /// Obtains PaymentIntent client_secret with timeout and truncation guards.
-  static Future<Map<String, dynamic>> _createOrFetchPaymentIntent({
-    required Map<String, dynamic> payload,
+  static async.Future<_PaymentIntentData> _createOrFetchPaymentIntent({
+    required core.Map<String, dynamic> payload,
     required int amountPence,
     required String currency,
-    required Map<String, String> metadata,
+    required core.Map<String, String> metadata,
   }) async {
     String? lastError;
 
     // Attempt 1: Call Supabase Edge Function
     try {
-      debugPrint('[Stripe] Calling Supabase Edge Function: create-payment-intent...');
+      debugPrint(
+          '[Stripe] Calling Supabase Edge Function: create-payment-intent...');
       final response = await Supabase.instance.client.functions
           .invoke('create-payment-intent', body: payload)
           .timeout(
             const Duration(seconds: 12),
-            onTimeout: () => throw TimeoutException('Edge function timed out after 12 seconds.'),
+            onTimeout: () => throw async.TimeoutException(
+              'Edge function timed out after 12 seconds.',
+            ),
           );
 
-      if (response.status == 200 && response.data is Map) {
-        final data = response.data as Map;
+      if (response.status == 200 && response.data is core.Map) {
+        final data = response.data as core.Map;
         final secret = data['client_secret'] as String?;
         final intentId = data['payment_intent_id'] as String?;
         final remoteKey = data['publishable_key'] as String?;
 
-        // Guard against truncated placeholders or corrupted strings
         if (remoteKey != null &&
             remoteKey.startsWith('pk_') &&
             !remoteKey.contains('...') &&
@@ -305,36 +356,42 @@ class StripeService {
             Stripe.publishableKey = remoteKey;
             try {
               await Stripe.instance.applySettings();
-              debugPrint('[Stripe] 🔄 Dynamic Stripe key synced: $remoteKey');
+              debugPrint('[Stripe] 🔄 Dynamic Stripe key synced.');
             } catch (_) {}
           }
         }
 
         if (secret != null && secret.isNotEmpty) {
-          debugPrint('[Stripe] ✅ Edge function returned client_secret: ${secret.substring(0, 15)}...');
+          debugPrint(
+              '[Stripe] ✅ Edge function returned client_secret: ${secret.substring(0, 15)}...');
           return {
             'client_secret': secret,
             'payment_intent_id': intentId,
           };
         }
       }
+
       lastError = 'Edge function status ${response.status}';
-      debugPrint('[Stripe] Edge function returned status: ${response.status}, data: ${response.data}');
+      debugPrint(
+          '[Stripe] Edge function returned status: ${response.status}, data: ${response.data}');
     } catch (edgeErr) {
       lastError = edgeErr.toString();
-      debugPrint('[Stripe] Edge function failed ($edgeErr). Trying direct API fallback...');
+      debugPrint(
+          '[Stripe] Edge function failed ($edgeErr). Trying direct API fallback...');
     }
 
     // Attempt 2: Direct Stripe API invocation with secret key (if available)
     if (StripeConfig.secretKey.isNotEmpty) {
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 10);
       try {
         final request = await client
             .postUrl(Uri.parse('https://api.stripe.com/v1/payment_intents'))
             .timeout(const Duration(seconds: 10));
-
-        request.headers.set('Authorization', 'Bearer ${StripeConfig.secretKey}');
-        request.headers.set('Content-Type', 'application/x-www-form-urlencoded');
+        request.headers
+            .set('Authorization', 'Bearer ${StripeConfig.secretKey}');
+        request.headers
+            .set('Content-Type', 'application/x-www-form-urlencoded');
 
         final formParams = <String, String>{
           'amount': amountPence.toString(),
@@ -348,15 +405,17 @@ class StripeService {
         });
 
         final bodyStr = formParams.entries
-            .map((e) => '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}')
+            .map((e) =>
+                '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}')
             .join('&');
         request.write(bodyStr);
 
-        final httpResponse = await request.close().timeout(const Duration(seconds: 10));
+        final httpResponse =
+            await request.close().timeout(const Duration(seconds: 10));
         final responseBody = await httpResponse.transform(utf8.decoder).join();
 
         if (httpResponse.statusCode == 200) {
-          final jsonMap = jsonDecode(responseBody) as Map<String, dynamic>;
+          final jsonMap = jsonDecode(responseBody) as _PaymentIntentData;
           final secret = jsonMap['client_secret'] as String?;
           final id = jsonMap['id'] as String?;
           if (secret != null && secret.isNotEmpty) {
@@ -386,13 +445,7 @@ class StripeService {
   }
 
   /// Verifies whether a PaymentIntent has actually succeeded on Stripe servers.
-  ///
-  /// Uses [Stripe.instance.retrievePaymentIntent] with [clientSecret] directly.
-  /// Returns `true` ONLY if status is [PaymentIntentsStatus.Succeeded] or
-  /// [PaymentIntentsStatus.RequiresCapture]. If the user dismissed or closed
-  /// without paying, status will be [PaymentIntentsStatus.RequiresPaymentMethod]
-  /// or [PaymentIntentsStatus.Canceled], returning `false`.
-  static Future<bool> verifyPaymentIntentStatus({
+  static async.Future<bool> verifyPaymentIntentStatus({
     required String clientSecret,
     int maxAttempts = 3,
   }) async {
@@ -400,22 +453,18 @@ class StripeService {
 
     for (int attempt = 0; attempt < maxAttempts; attempt++) {
       if (attempt > 0) {
-        await Future.delayed(const Duration(milliseconds: 1200));
+        await async.Future.delayed(const Duration(milliseconds: 1200));
       }
-
       try {
-        final intent = await Stripe.instance.retrievePaymentIntent(clientSecret);
+        final intent =
+            await Stripe.instance.retrievePaymentIntent(clientSecret);
         debugPrint(
           '[Stripe] Verification attempt ${attempt + 1}/$maxAttempts for ${intent.id}: status=${intent.status}',
         );
-
         if (intent.status == PaymentIntentsStatus.Succeeded ||
             intent.status == PaymentIntentsStatus.RequiresCapture) {
           return true;
         }
-
-        // If explicitly cancelled or still awaiting payment method/confirmation,
-        // the user navigated back or dismissed the sheet without paying.
         if (intent.status == PaymentIntentsStatus.Canceled ||
             intent.status == PaymentIntentsStatus.RequiresPaymentMethod ||
             intent.status == PaymentIntentsStatus.RequiresConfirmation) {
@@ -424,22 +473,20 @@ class StripeService {
           );
           return false;
         }
-
-        // If status is Processing, continue polling in next attempt
         if (intent.status != PaymentIntentsStatus.Processing) {
           return false;
         }
       } catch (e) {
-        debugPrint('[Stripe] retrievePaymentIntent attempt ${attempt + 1} error: $e');
+        debugPrint(
+            '[Stripe] retrievePaymentIntent attempt ${attempt + 1} error: $e');
       }
     }
-
     return false;
   }
 
   /// Verifies whether a PaymentIntent has succeeded on Stripe servers by intentId.
-  /// Kept for backward compatibility.
-  static Future<bool> verifyPaymentIntentSucceeded(String intentId) async {
+  static async.Future<bool> verifyPaymentIntentSucceeded(
+      String intentId) async {
     if (intentId.isEmpty || StripeConfig.secretKey.isEmpty) return false;
 
     const int maxVerifyAttempts = 4;
@@ -447,29 +494,36 @@ class StripeService {
 
     for (int attempt = 0; attempt < maxVerifyAttempts; attempt++) {
       if (verifyDelaysMs[attempt] > 0) {
-        await Future.delayed(Duration(milliseconds: verifyDelaysMs[attempt]));
+        await async.Future.delayed(
+            Duration(milliseconds: verifyDelaysMs[attempt]));
       }
-
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 6);
       try {
         final request = await client
-            .getUrl(Uri.parse('https://api.stripe.com/v1/payment_intents/$intentId'))
+            .getUrl(Uri.parse(
+                'https://api.stripe.com/v1/payment_intents/$intentId'))
             .timeout(const Duration(seconds: 6));
-
-        request.headers.set('Authorization', 'Bearer ${StripeConfig.secretKey}');
-        final response = await request.close().timeout(const Duration(seconds: 6));
+        request.headers
+            .set('Authorization', 'Bearer ${StripeConfig.secretKey}');
+        final response =
+            await request.close().timeout(const Duration(seconds: 6));
 
         if (response.statusCode == 200) {
           final body = await response.transform(utf8.decoder).join();
-          final json = jsonDecode(body) as Map<String, dynamic>;
+          final json = jsonDecode(body) as _PaymentIntentData;
           final status = json['status'] as String?;
-          debugPrint('[Stripe] Verify attempt ${attempt + 1}/$maxVerifyAttempts for $intentId: status=$status');
-          if (status == 'succeeded' || status == 'processing' || status == 'requires_capture') {
+          debugPrint(
+              '[Stripe] Verify attempt ${attempt + 1}/$maxVerifyAttempts for $intentId: status=$status');
+          if (status == 'succeeded' ||
+              status == 'processing' ||
+              status == 'requires_capture') {
             return true;
           }
         }
       } catch (e) {
-        debugPrint('[Stripe] Server verification error (attempt ${attempt + 1}): $e');
+        debugPrint(
+            '[Stripe] Server verification error (attempt ${attempt + 1}): $e');
       } finally {
         client.close();
       }
@@ -478,7 +532,7 @@ class StripeService {
   }
 
   /// Initializes and presents the official Stripe Payment Sheet.
-  static Future<void> _initAndPresentPaymentSheet({
+  static async.Future<void> _initAndPresentPaymentSheet({
     required String clientSecret,
     required String currency,
   }) async {
@@ -487,14 +541,15 @@ class StripeService {
       throw Exception('Stripe publishable key is not configured or invalid.');
     }
 
-    Stripe.publishableKey = activeKey;
-    if (EnvConfig.appScheme.isNotEmpty) {
-      Stripe.urlScheme = EnvConfig.appScheme;
+    if (Stripe.publishableKey != activeKey) {
+      Stripe.publishableKey = activeKey;
     }
-    if (Platform.isIOS) {
-      Stripe.merchantIdentifier = 'merchant.com.tigerbay.tigerbayApp';
-    }
+    Stripe.urlScheme = _effectiveUrlScheme;
     await Stripe.instance.applySettings();
+
+    final bool enableApplePay = Platform.isIOS &&
+        Stripe.merchantIdentifier != null &&
+        Stripe.merchantIdentifier!.isNotEmpty;
 
     SetupPaymentSheetParameters buildParams({required bool withApplePay}) {
       return SetupPaymentSheetParameters(
@@ -510,7 +565,8 @@ class StripeService {
               )
             : null,
         googlePay: null,
-        billingDetailsCollectionConfiguration: const BillingDetailsCollectionConfiguration(
+        billingDetailsCollectionConfiguration:
+            const BillingDetailsCollectionConfiguration(
           name: CollectionMode.automatic,
           phone: CollectionMode.automatic,
           email: CollectionMode.automatic,
@@ -536,22 +592,20 @@ class StripeService {
     debugPrint('[Stripe] Initializing payment sheet parameters...');
     try {
       await Stripe.instance.initPaymentSheet(
-        paymentSheetParameters: buildParams(withApplePay: Platform.isIOS),
+        paymentSheetParameters: buildParams(withApplePay: enableApplePay),
       );
     } catch (e) {
-      debugPrint('[Stripe] initPaymentSheet with Apple Pay failed ($e). Retrying without Apple Pay...');
+      debugPrint(
+          '[Stripe] initPaymentSheet failed ($e). Retrying without Apple Pay...');
       await Stripe.instance.initPaymentSheet(
         paymentSheetParameters: buildParams(withApplePay: false),
       );
     }
 
-    await Future.delayed(const Duration(milliseconds: 200));
+    await async.Future.delayed(const Duration(milliseconds: 150));
 
     debugPrint('[Stripe] Presenting payment sheet modal...');
-    await Stripe.instance.presentPaymentSheet().timeout(
-      const Duration(seconds: 40),
-      onTimeout: () => throw TimeoutException('Payment sheet presentation timed out.'),
-    );
+    await Stripe.instance.presentPaymentSheet();
     debugPrint('[Stripe] Payment sheet presentation completed.');
   }
 }

@@ -7,6 +7,30 @@ import UIKit
   private var currentAuthSession: ASWebAuthenticationSession?
   private var authChannel: FlutterMethodChannel?
 
+  /// Bridges UIScene-managed windows (FlutterSceneDelegate) so plugins like
+  /// flutter_stripe always resolve a non-nil rootViewController on iOS, iPadOS,
+  /// and macOS ("Designed for iPad").
+  override var window: UIWindow? {
+    get {
+      if let existingWindow = super.window {
+        return existingWindow
+      }
+      if #available(iOS 13.0, *) {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        if let keyWindow = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) {
+          return keyWindow
+        }
+        if let firstWindow = scenes.flatMap({ $0.windows }).first {
+          return firstWindow
+        }
+      }
+      return nil
+    }
+    set {
+      super.window = newValue
+    }
+  }
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -16,6 +40,14 @@ import UIKit
       setupAuthChannel(messenger: messenger)
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    return super.application(app, open: url, options: options)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -76,15 +108,6 @@ import UIKit
   func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
     if let window = self.window {
       return window
-    }
-    if #available(iOS 13.0, *) {
-      for scene in UIApplication.shared.connectedScenes {
-        if let windowScene = scene as? UIWindowScene {
-          for window in windowScene.windows where window.isKeyWindow {
-            return window
-          }
-        }
-      }
     }
     return ASPresentationAnchor()
   }

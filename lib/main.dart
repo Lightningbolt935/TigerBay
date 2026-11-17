@@ -35,9 +35,11 @@ Future<void> main() async {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.amber.withValues(alpha: 0.12),
-                  border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+                  border:
+                      Border.all(color: Colors.amber.withValues(alpha: 0.3)),
                 ),
-                child: const Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 36),
+                child: const Icon(Icons.warning_amber_rounded,
+                    color: Colors.amber, size: 36),
               ),
               const SizedBox(height: 16),
               const Text(
@@ -67,8 +69,10 @@ Future<void> main() async {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFD4AF37),
                   foregroundColor: const Color(0xFF141418),
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20)),
                 ),
                 icon: const Icon(Icons.arrow_back_rounded, size: 18),
                 label: const Text(
@@ -125,19 +129,19 @@ Future<void> main() async {
       Stripe.publishableKey = stripeKey;
       StripeConfig.updatePublishableKey(stripeKey);
 
-      if (EnvConfig.appScheme.isNotEmpty) {
-        Stripe.urlScheme = EnvConfig.appScheme;
-      }
+      Stripe.urlScheme = EnvConfig.appScheme.isNotEmpty
+          ? EnvConfig.appScheme
+          : 'io.tigerbay.app';
       Stripe.setReturnUrlSchemeOnAndroid = true;
 
-      // Note: merchantIdentifier is omitted until Apple Pay credentials
-      // are provisioned in Xcode to prevent iOS Simulator presentation blocks.
       if (!kIsWeb) {
         await Stripe.instance.applySettings();
-        debugPrint('[TigerBay] ✅ Stripe initialized (${stripeKey.substring(0, 10)}...)');
+        debugPrint(
+            '[TigerBay] ✅ Stripe initialized (${stripeKey.substring(0, 10)}...)');
       }
     } else {
-      debugPrint('[TigerBay] ⚠️ Stripe key missing or does not start with pk_: "$stripeKey"');
+      debugPrint(
+          '[TigerBay] ⚠️ Stripe key missing or does not start with pk_: "$stripeKey"');
     }
   } catch (e) {
     debugPrint('[TigerBay] ❌ Stripe initialization error in main: $e');

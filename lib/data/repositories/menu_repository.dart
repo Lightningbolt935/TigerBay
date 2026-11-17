@@ -11,26 +11,25 @@ class MenuRepository {
   // ── 1. Dynamic Menu Categories (public.menu_categories) ─────────────────
 
   /// Fetch hierarchical categories tree from Supabase.
-  /// If admin hides a category (is_active == false), it is completely removed.
+  /// Supports multi-branch assignment via `branch_ids` array (and legacy `branch_id`).
   Future<List<MenuCategoryNode>> getCategories({
     String? menuType,
     int? branchId,
   }) async {
     try {
-      var query = _supabase.from('menu_categories').select().eq('is_active', true);
+      var query =
+          _supabase.from('menu_categories').select().eq('is_active', true);
 
-      if (menuType != null && menuType.isNotEmpty && menuType.toLowerCase() != 'all') {
+      if (menuType != null &&
+          menuType.isNotEmpty &&
+          menuType.toLowerCase() != 'all') {
         query = query.eq('menu_type', menuType.toLowerCase());
-      }
-
-      if (branchId != null) {
-        query = query.or('branch_id.eq.$branchId,branch_id.is.null');
       }
 
       final data = await query.order('display_order', ascending: true);
       final flat = (data as List)
           .map((e) => MenuCategoryNode.fromJson(e as Map<String, dynamic>))
-          .where((e) => e.isActive)
+          .where((e) => e.isActive && e.matchesBranch(branchId))
           .toList();
 
       return MenuCategoryNode.buildTree(flat);
@@ -39,7 +38,7 @@ class MenuRepository {
     }
   }
 
-  /// Realtime stream for menu categories.
+  /// Realtime stream for menu categories filtered across all assigned `branch_ids`.
   Stream<List<MenuCategoryNode>> watchCategories({
     String? menuType,
     int? branchId,
@@ -56,11 +55,8 @@ class MenuRepository {
                   (menuType == null ||
                       menuType.toLowerCase() == 'all' ||
                       e.menuType.toLowerCase() == menuType.toLowerCase()) &&
-                  (branchId == null ||
-                      e.branchId == null ||
-                      e.branchId == branchId))
+                  e.matchesBranch(branchId))
               .toList();
-
           return MenuCategoryNode.buildTree(flat);
         })
         .handleError((_) {
@@ -68,7 +64,7 @@ class MenuRepository {
         });
   }
 
-  /// Watch distinct dynamic menu types for the active venue
+  /// Watch distinct dynamic menu types for the active venue across `branch_ids`.
   Stream<List<String>> watchMenuTypes({int? branchId}) {
     return _supabase
         .from('menu_categories')
@@ -77,19 +73,13 @@ class MenuRepository {
         .map((rows) {
           final types = <String>{};
           for (final row in rows) {
-            final active = row['is_active'] == true;
-            final rowBranchId = row['branch_id'] is int
-                ? row['branch_id'] as int
-                : int.tryParse(row['branch_id']?.toString() ?? '');
-
-            final branchMatch = branchId == null || rowBranchId == null || rowBranchId == branchId;
-            final mType = row['menu_type']?.toString().trim().toLowerCase();
-
-            if (active && branchMatch && mType != null && mType.isNotEmpty) {
-              types.add(mType);
+            final node = MenuCategoryNode.fromJson(row);
+            if (node.isActive &&
+                node.matchesBranch(branchId) &&
+                node.menuType.trim().isNotEmpty) {
+              types.add(node.menuType.trim().toLowerCase());
             }
           }
-
           if (types.isEmpty) {
             types.addAll(['food', 'drinks']);
           }
@@ -100,7 +90,6 @@ class MenuRepository {
 
   // ── 2. Dishes (public.dishes) ─────────────────────────────────────────────
 
-  /// One-shot fetch from public.dishes.
   Future<List<MenuItemModel>> getDishes({
     MenuCategory? category,
     String? categoryId,
@@ -113,15 +102,12 @@ class MenuRepository {
     if (category != null && category != MenuCategory.all) {
       query = query.eq('category', category.value);
     }
-
     if (categoryId != null && categoryId.isNotEmpty) {
       query = query.eq('category_id', categoryId);
     }
-
     if (subcategory != null && subcategory.isNotEmpty) {
       query = query.eq('subcategory', subcategory);
     }
-
     if (branchId != null) {
       query = query.or('branch_id.eq.$branchId,branch_id.is.null');
     }
@@ -144,21 +130,17 @@ class MenuRepository {
     return items;
   }
 
-  /// Realtime stream from public.dishes sorted by created_at descending.
   Stream<List<MenuItemModel>> watchDishes({int? branchId}) {
     return _supabase
         .from('dishes')
         .stream(primaryKey: ['id'])
         .order('created_at', ascending: false)
-        .map((rows) => rows
-            .map((e) => MenuItemModel.fromJson(e))
-            .where((item) {
+        .map((rows) => rows.map((e) => MenuItemModel.fromJson(e)).where((item) {
               final branchOk = branchId == null ||
                   item.branchId == null ||
                   item.branchId == branchId;
               return item.isAvailable && branchOk;
-            })
-            .toList());
+            }).toList());
   }
 
   // ── 3. Celebration Packages (public.packages) ─────────────────────────────
@@ -169,14 +151,12 @@ class MenuRepository {
         .stream(primaryKey: ['id'])
         .order('display_order', ascending: true)
         .map((rows) {
-          final pkgs = rows
-              .map((e) => PackageModel.fromJson(e))
-              .where((p) {
-                final branchOk = branchId == null || p.branchId == null || p.branchId == branchId;
-                return p.isActive && branchOk;
-              })
-              .toList();
-
+          final pkgs = rows.map((e) => PackageModel.fromJson(e)).where((p) {
+            final branchOk = branchId == null ||
+                p.branchId == null ||
+                p.branchId == branchId;
+            return p.isActive && branchOk;
+          }).toList();
           if (pkgs.isEmpty) {
             return PackageModel.defaultPackages(branchId: branchId);
           }
@@ -231,7 +211,6 @@ class MenuRepository {
           .or('branch_id.eq.$branchId,branch_id.is.null')
           .order('created_at', ascending: false)
           .limit(limit);
-
       return (data as List).map((e) => NewsFeedItem.fromJson(e)).toList();
     } catch (_) {
       return [];
