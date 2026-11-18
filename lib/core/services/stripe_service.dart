@@ -25,8 +25,9 @@ class StripeService {
 
   static String get _effectivePublishableKey {
     if (Stripe.publishableKey.isNotEmpty) return Stripe.publishableKey;
-    if (StripeConfig.publishableKey.isNotEmpty)
+    if (StripeConfig.publishableKey.isNotEmpty) {
       return StripeConfig.publishableKey;
+    }
     return EnvConfig.stripePublishableKey;
   }
 
