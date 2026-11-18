@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,7 +10,6 @@ import 'package:tigerbay_app/data/models/whats_on_event_model.dart';
 import 'package:tigerbay_app/features/contact/screens/contact_us_screen.dart';
 import 'package:tigerbay_app/features/events/providers/whats_on_provider.dart';
 import 'package:tigerbay_app/features/home/providers/home_provider.dart';
-import 'package:flutter/services.dart';
 import 'package:tigerbay_app/features/packages/screens/packages_screen.dart';
 import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
 
@@ -24,19 +24,22 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
   int _selectedSegment = 0; // 0 = What's On, 1 = VIP Packages
   String _selectedCategory = 'All';
 
-  final List<String> _categories = [
-    'All',
-    'DJ Night',
-    'Live Sports',
-    'Ladies Night',
-    'Live Music',
-    'VIP Exclusive',
-  ];
-
   @override
   Widget build(BuildContext context) {
     final selectedBranch = ref.watch(selectedBranchProvider);
     final eventsAsync = ref.watch(whatsOnEventsProvider(selectedBranch?.id));
+
+    // Derive distinct categories dynamically from the live Supabase rows
+    final dynamicCategories = <String>{'All'};
+    final loadedEvents = eventsAsync.asData?.value ?? const <WhatsOnEvent>[];
+    for (final event in loadedEvents) {
+      if (event.category.trim().isNotEmpty) {
+        dynamicCategories.add(event.category.trim());
+      }
+    }
+    final categoryList = dynamicCategories.toList();
+    final activeCategory =
+        categoryList.contains(_selectedCategory) ? _selectedCategory : 'All';
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F1012),
@@ -68,7 +71,7 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
                 ),
               ),
         title: Text(
-          _selectedSegment == 0 ? "What's On & Events" : "VIP Packages",
+          _selectedSegment == 0 ? "What's On & Events" : 'VIP Packages',
           style: GoogleFonts.poppins(
             fontSize: 17,
             fontWeight: FontWeight.w700,
@@ -125,7 +128,8 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
                           boxShadow: _selectedSegment == 0
                               ? [
                                   BoxShadow(
-                                    color: AppColors.gold.withValues(alpha: 0.3),
+                                    color:
+                                        AppColors.gold.withValues(alpha: 0.3),
                                     blurRadius: 8,
                                     offset: const Offset(0, 2),
                                   ),
@@ -179,7 +183,8 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
                           boxShadow: _selectedSegment == 1
                               ? [
                                   BoxShadow(
-                                    color: AppColors.gold.withValues(alpha: 0.3),
+                                    color:
+                                        AppColors.gold.withValues(alpha: 0.3),
                                     blurRadius: 8,
                                     offset: const Offset(0, 2),
                                   ),
@@ -223,140 +228,146 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
           if (_selectedSegment == 1)
             const Expanded(child: PackagesViewContent())
           else ...[
-            // ── Venue Indicator & Category Selector ────────────────────────
-            Container(
-              padding: const EdgeInsets.only(bottom: 12),
-              color: const Color(0xFF141416),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (selectedBranch != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: Row(
+            // ── Venue Indicator & Dynamic Category Selector ─────────────────
+            if (selectedBranch != null || categoryList.length > 1)
+              Container(
+                padding: const EdgeInsets.only(bottom: 12),
+                color: const Color(0xFF141416),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (selectedBranch != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.location_on_rounded,
+                                color: AppColors.gold, size: 14),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Showing entertainment for Tiger Bay ${selectedBranch.title}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: AppColors.gold,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (categoryList.length > 1) ...[
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 36,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: categoryList.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 8),
+                          itemBuilder: (context, index) {
+                            final cat = categoryList[index];
+                            final isSelected = activeCategory == cat;
+                            return AppleTouchFeedback(
+                              onTap: () =>
+                                  setState(() => _selectedCategory = cat),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? AppColors.gold
+                                      : AppColors.surface,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? AppColors.gold
+                                        : AppColors.glassBorder,
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    cat,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 12,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: isSelected
+                                          ? Colors.black
+                                          : AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+            // ── Events List ────────────────────────────────────────────────
+            Expanded(
+              child: eventsAsync.when(
+                loading: () => const Center(
+                  child: CircularProgressIndicator(
+                      color: AppColors.gold, strokeWidth: 2),
+                ),
+                error: (err, _) => Center(
+                  child: Text(
+                    'Could not load events: $err',
+                    style: GoogleFonts.poppins(color: AppColors.textSecondary),
+                  ),
+                ),
+                data: (events) {
+                  final filtered = activeCategory == 'All'
+                      ? events
+                      : events
+                          .where((e) =>
+                              e.category.toLowerCase() ==
+                              activeCategory.toLowerCase())
+                          .toList();
+
+                  if (filtered.isEmpty) {
+                    return Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.location_on_rounded,
-                              color: AppColors.gold, size: 14),
-                          const SizedBox(width: 4),
+                          const Icon(Icons.event_busy_rounded,
+                              size: 48, color: AppColors.textHint),
+                          const SizedBox(height: 12),
                           Text(
-                            'Showing entertainment for Tiger Bay ${selectedBranch.title}',
+                            'No events available right now',
                             style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              color: AppColors.gold,
-                              fontWeight: FontWeight.w500,
+                              color: AppColors.textSecondary,
+                              fontSize: 14,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 36,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: _categories.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final cat = _categories[index];
-                        final isSelected = _selectedCategory == cat;
-                        return AppleTouchFeedback(
-                          onTap: () => setState(() => _selectedCategory = cat),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? AppColors.gold
-                                  : AppColors.surface,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: isSelected
-                                    ? AppColors.gold
-                                    : AppColors.glassBorder,
-                                width: 0.8,
-                              ),
-                            ),
-                            child: Center(
-                              child: Text(
-                                cat,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? Colors.black
-                                      : AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-          // ── Events List ────────────────────────────────────────────────
-          Expanded(
-            child: eventsAsync.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(
-                    color: AppColors.gold, strokeWidth: 2),
-              ),
-              error: (err, _) => Center(
-                child: Text(
-                  'Could not load events: $err',
-                  style: GoogleFonts.poppins(color: AppColors.textSecondary),
-                ),
-              ),
-              data: (events) {
-                final filtered = _selectedCategory == 'All'
-                    ? events
-                    : events
-                        .where((e) => e.category == _selectedCategory)
-                        .toList();
-
-                if (filtered.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.event_busy_rounded,
-                            size: 48, color: AppColors.textHint),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No events in this category yet',
-                          style: GoogleFonts.poppins(
-                            color: AppColors.textSecondary,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 16),
-                  itemBuilder: (context, index) {
-                    final event = filtered[index];
-                    return _WhatsOnCard(
-                      event: event,
-                      branch: selectedBranch,
                     );
-                  },
-                );
-              },
+                  }
+
+                  return ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 16),
+                    itemBuilder: (context, index) {
+                      final event = filtered[index];
+                      return _WhatsOnCard(
+                        event: event,
+                        branch: selectedBranch,
+                      );
+                    },
+                  );
+                },
+              ),
             ),
-          ),
           ],
         ],
       ),
@@ -391,17 +402,25 @@ class _WhatsOnCard extends StatelessWidget {
               SizedBox(
                 height: 160,
                 width: double.infinity,
-                child: Image.network(
-                  event.imageUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: const Color(0xFF22242B),
-                    child: const Center(
-                      child: Icon(Icons.nightlife_rounded,
-                          color: AppColors.gold, size: 40),
-                    ),
-                  ),
-                ),
+                child: event.imageUrl.isNotEmpty
+                    ? Image.network(
+                        event.imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: const Color(0xFF22242B),
+                          child: const Center(
+                            child: Icon(Icons.nightlife_rounded,
+                                color: AppColors.gold, size: 40),
+                          ),
+                        ),
+                      )
+                    : Container(
+                        color: const Color(0xFF22242B),
+                        child: const Center(
+                          child: Icon(Icons.nightlife_rounded,
+                              color: AppColors.gold, size: 40),
+                        ),
+                      ),
               ),
               Positioned.fill(
                 child: DecoratedBox(
@@ -497,27 +516,29 @@ class _WhatsOnCard extends StatelessWidget {
                     color: Colors.white,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  event.subtitle,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.gold,
+                if (event.subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    event.subtitle,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.gold,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  event.description,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12.5,
-                    color: AppColors.textSecondary,
-                    height: 1.4,
+                ],
+                if (event.description.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    event.description,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                      height: 1.4,
+                    ),
                   ),
-                ),
+                ],
                 const SizedBox(height: 16),
-
-                // Action Buttons Row: Reserve Table + Enquire
                 Row(
                   children: [
                     Expanded(

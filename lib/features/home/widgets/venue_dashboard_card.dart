@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:tigerbay_app/core/constants/app_colors.dart';
@@ -13,7 +15,7 @@ import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
 /// Features:
 /// 1. Venue Location & Map Integration with one-tap Google/Apple Maps directions.
 /// 2. Live Opening & Closing Status badge + Full Weekly Schedule breakdown.
-/// 3. Customer Support Service: one-tap Phone Call + WhatsApp/SMS Messaging.
+/// 3. Customer Support Service: one-tap Phone Call + WhatsApp/SMS/Email Messaging.
 class VenueDashboardCard extends StatelessWidget {
   final Branch venue;
   final VoidCallback? onSwitchVenue;
@@ -154,7 +156,8 @@ class VenueDashboardCard extends StatelessWidget {
                 ),
               ),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceLight,
                   borderRadius: BorderRadius.circular(14),
@@ -166,27 +169,27 @@ class VenueDashboardCard extends StatelessWidget {
                 child: Row(
                   children: [
                     ...venue.effectiveImages.take(3).map(
-                      (url) => Container(
-                        margin: const EdgeInsets.only(right: 6),
-                        width: 44,
-                        height: 32,
-                        clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            width: 0.8,
+                          (url) => Container(
+                            margin: const EdgeInsets.only(right: 6),
+                            width: 44,
+                            height: 32,
+                            clipBehavior: Clip.antiAlias,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Image.network(
+                              url,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const ColoredBox(
+                                color: Color(0xFF22242B),
+                              ),
+                            ),
                           ),
                         ),
-                        child: Image.network(
-                          url,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const ColoredBox(
-                            color: Color(0xFF22242B),
-                          ),
-                        ),
-                      ),
-                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Column(
@@ -246,18 +249,14 @@ class VenueDashboardCard extends StatelessWidget {
                 ),
                 child: Stack(
                   children: [
-                    // Subtle geometric grid background pattern
                     CustomPaint(
                       size: const Size(double.infinity, 105),
                       painter: _MapGridPainter(),
                     ),
-
-                    // Location content overlay
                     Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
                         children: [
-                          // Glowing pin icon
                           Container(
                             width: 38,
                             height: 38,
@@ -270,7 +269,8 @@ class VenueDashboardCard extends StatelessWidget {
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.brandRed.withValues(alpha: 0.4),
+                                  color:
+                                      AppColors.brandRed.withValues(alpha: 0.4),
                                   blurRadius: 10,
                                   spreadRadius: 1,
                                 ),
@@ -283,8 +283,6 @@ class VenueDashboardCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 12),
-
-                          // Address text
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,8 +311,6 @@ class VenueDashboardCard extends StatelessWidget {
                               ],
                             ),
                           ),
-
-                          // Open in Maps pill button
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -392,6 +388,7 @@ class VenueDashboardCard extends StatelessWidget {
                     ),
                   ),
                 ),
+
                 const SizedBox(width: 8),
 
                 // Directions
@@ -430,9 +427,10 @@ class VenueDashboardCard extends StatelessWidget {
                     ),
                   ),
                 ),
+
                 const SizedBox(width: 8),
 
-                // Support (WhatsApp + SMS)
+                // Support (WhatsApp + SMS + Email)
                 AppleTouchFeedback(
                   onTap: () => showCustomerSupportModal(context, venue),
                   child: Container(
@@ -455,6 +453,7 @@ class VenueDashboardCard extends StatelessWidget {
                     ),
                   ),
                 ),
+
                 const SizedBox(width: 8),
 
                 // Contact Us & Enquiries
@@ -480,6 +479,7 @@ class VenueDashboardCard extends StatelessWidget {
                     ),
                   ),
                 ),
+
                 const SizedBox(width: 8),
 
                 // Full Weekly Timings Schedule Modal trigger
@@ -656,13 +656,11 @@ Future<void> launchVenueWhatsApp(
   final text = customMessage ?? defaultMsg;
   final encoded = Uri.encodeComponent(text);
 
-  // 1. Client specified official WhatsApp API format
   final apiUri = Uri.parse(
     'https://api.whatsapp.com/send/?phone=$cleanPhone&text=$encoded&type=phone_number&app_absent=0',
   );
-
-  // 2. Native WhatsApp scheme
-  final nativeUri = Uri.parse('whatsapp://send?phone=$cleanPhone&text=$encoded');
+  final nativeUri =
+      Uri.parse('whatsapp://send?phone=$cleanPhone&text=$encoded');
 
   try {
     if (await canLaunchUrl(nativeUri)) {
@@ -678,7 +676,6 @@ Future<void> launchVenueWhatsApp(
     }
   } catch (_) {}
 
-  // 3. Fallback wa.me
   final waMe = Uri.parse('https://wa.me/$cleanPhone?text=$encoded');
   try {
     if (await canLaunchUrl(waMe)) {
@@ -697,6 +694,252 @@ Future<void> launchVenueSocials(BuildContext context, Branch venue) async {
       return;
     }
   } catch (_) {}
+}
+
+// ── Global Helper: Email Concierge (Mail App Chooser for iOS & Android) ──────
+class _MailClientOption {
+  final String name;
+  final String subtitle;
+  final IconData icon;
+  final Color accentColor;
+  final Uri probeUri;
+  final Uri composeUri;
+
+  const _MailClientOption({
+    required this.name,
+    required this.subtitle,
+    required this.icon,
+    required this.accentColor,
+    required this.probeUri,
+    required this.composeUri,
+  });
+}
+
+Future<void> launchVenueEmail(BuildContext context, Branch venue) async {
+  final email = venue.supportEmail.trim();
+  final venueTitle = venue.title.isNotEmpty ? venue.title : 'Concierge';
+  final subject = Uri.encodeComponent('TigerBay $venueTitle Inquiry');
+  final mailtoUri = Uri.parse('mailto:$email?subject=$subject');
+
+  // On Android, externalApplication with mailto: triggers Android's native
+  // "Open with" mail app chooser (Gmail, Outlook, Samsung Mail, etc.) directly.
+  if (!Platform.isIOS) {
+    try {
+      final launched = await launchUrl(
+        mailtoUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (launched) return;
+    } catch (_) {}
+
+    if (context.mounted) {
+      await _copyEmailWithFeedback(context, email);
+    }
+    return;
+  }
+
+  // On iOS, mailto: bypasses any picker and jumps straight to the system default.
+  // Detect which mail clients are installed on the user's iPhone so they can pick.
+  final candidates = <_MailClientOption>[
+    _MailClientOption(
+      name: 'Apple Mail',
+      subtitle: 'Default iOS Mail app',
+      icon: Icons.mail_rounded,
+      accentColor: const Color(0xFF007AFF),
+      probeUri: Uri.parse('mailto:$email'),
+      composeUri: mailtoUri,
+    ),
+    _MailClientOption(
+      name: 'Gmail',
+      subtitle: 'Compose in Google Gmail',
+      icon: Icons.mark_email_unread_rounded,
+      accentColor: const Color(0xFFEA4335),
+      probeUri: Uri.parse('googlegmail://'),
+      composeUri: Uri.parse('googlegmail:///co?to=$email&subject=$subject'),
+    ),
+    _MailClientOption(
+      name: 'Microsoft Outlook',
+      subtitle: 'Compose in Outlook',
+      icon: Icons.email_outlined,
+      accentColor: const Color(0xFF0078D4),
+      probeUri: Uri.parse('ms-outlook://'),
+      composeUri: Uri.parse('ms-outlook://compose?to=$email&subject=$subject'),
+    ),
+    _MailClientOption(
+      name: 'Yahoo Mail',
+      subtitle: 'Compose in Yahoo Mail',
+      icon: Icons.alternate_email_rounded,
+      accentColor: const Color(0xFF6001D2),
+      probeUri: Uri.parse('ymail://'),
+      composeUri: Uri.parse('ymail://mail/compose?to=$email&subject=$subject'),
+    ),
+    _MailClientOption(
+      name: 'Spark Mail',
+      subtitle: 'Compose in Spark',
+      icon: Icons.send_rounded,
+      accentColor: const Color(0xFF4A90E2),
+      probeUri: Uri.parse('readdle-spark://'),
+      composeUri: Uri.parse(
+          'readdle-spark://compose?recipient=$email&subject=$subject'),
+    ),
+  ];
+
+  final installedClients = <_MailClientOption>[];
+  for (final client in candidates) {
+    try {
+      if (await canLaunchUrl(client.probeUri)) {
+        installedClients.add(client);
+      }
+    } catch (_) {}
+  }
+
+  if (!context.mounted) return;
+
+  // No mail apps installed (e.g. iOS Simulator or Apple Mail deleted)
+  if (installedClients.isEmpty) {
+    await _copyEmailWithFeedback(context, email);
+    return;
+  }
+
+  // Only one mail client installed — open it immediately without an extra tap
+  if (installedClients.length == 1) {
+    final single = installedClients.first;
+    try {
+      final launched = await launchUrl(
+        single.composeUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        await _copyEmailWithFeedback(context, email);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        await _copyEmailWithFeedback(context, email);
+      }
+    }
+    return;
+  }
+
+  // Multiple mail apps available — show luxury dark-themed mail app chooser
+  await showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: const Color(0xFF14161C),
+    barrierColor: Colors.black.withValues(alpha: 0.8),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (pickerCtx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.gold.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.forward_to_inbox_rounded,
+                    color: AppColors.gold,
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Choose Mail App',
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        'To: $email',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            ...installedClients.map(
+              (client) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _SupportOptionTile(
+                  icon: client.icon,
+                  iconColor: client.accentColor,
+                  title: client.name,
+                  subtitle: client.subtitle,
+                  onTap: () async {
+                    Navigator.of(pickerCtx).pop();
+                    try {
+                      final ok = await launchUrl(
+                        client.composeUri,
+                        mode: LaunchMode.externalApplication,
+                      );
+                      if (!ok && context.mounted) {
+                        await launchUrl(
+                          mailtoUri,
+                          mode: LaunchMode.externalApplication,
+                        );
+                      }
+                    } catch (_) {
+                      if (context.mounted) {
+                        await _copyEmailWithFeedback(context, email);
+                      }
+                    }
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _copyEmailWithFeedback(BuildContext context, String email) async {
+  await Clipboard.setData(ClipboardData(text: email));
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Copied concierge email: $email',
+          style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
+        ),
+        backgroundColor: AppColors.surface,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+  }
 }
 
 // ── Global Helper: Customer Support Concierge Modal (Call + Msg) ──────────────
@@ -767,7 +1010,7 @@ void showCustomerSupportModal(BuildContext context, Branch venue) {
             ),
             const SizedBox(height: 20),
 
-            // 1. WhatsApp Chat Option (Message Service)
+            // 1. WhatsApp Chat Option
             _SupportOptionTile(
               icon: Icons.chat_rounded,
               iconColor: const Color(0xFF25D366),
@@ -778,9 +1021,10 @@ void showCustomerSupportModal(BuildContext context, Branch venue) {
                 await launchVenueWhatsApp(context, venue);
               },
             ),
+
             const SizedBox(height: 10),
 
-            // 2. Direct Phone Call Option (Call Service)
+            // 2. Direct Phone Call Option
             _SupportOptionTile(
               icon: Icons.phone_rounded,
               iconColor: const Color(0xFF34C759),
@@ -791,9 +1035,10 @@ void showCustomerSupportModal(BuildContext context, Branch venue) {
                 launchVenueCall(context, venue);
               },
             ),
+
             const SizedBox(height: 10),
 
-            // 3. SMS Message Option (Message Service)
+            // 3. SMS Message Option
             _SupportOptionTile(
               icon: Icons.sms_rounded,
               iconColor: AppColors.gold,
@@ -810,6 +1055,7 @@ void showCustomerSupportModal(BuildContext context, Branch venue) {
                 }
               },
             ),
+
             const SizedBox(height: 10),
 
             // 4. Socials & Instagram
@@ -823,9 +1069,10 @@ void showCustomerSupportModal(BuildContext context, Branch venue) {
                 await launchVenueSocials(context, venue);
               },
             ),
+
             const SizedBox(height: 10),
 
-            // 4. Email Concierge Option
+            // 5. Email Concierge Option (Opens Mail App Chooser)
             _SupportOptionTile(
               icon: Icons.email_rounded,
               iconColor: const Color(0xFF007AFF),
@@ -833,14 +1080,7 @@ void showCustomerSupportModal(BuildContext context, Branch venue) {
               subtitle: venue.supportEmail,
               onTap: () async {
                 Navigator.of(sheetCtx).pop();
-                final mailUri = Uri(
-                  scheme: 'mailto',
-                  path: venue.supportEmail,
-                  query: 'subject=TigerBay%20${venue.title}%20Inquiry',
-                );
-                if (await canLaunchUrl(mailUri)) {
-                  await launchUrl(mailUri);
-                }
+                await launchVenueEmail(context, venue);
               },
             ),
           ],
@@ -973,8 +1213,9 @@ void showVenueWeeklyHoursModal(BuildContext context, Branch venue) {
                             fontSize: 13,
                             fontWeight:
                                 isToday ? FontWeight.w700 : FontWeight.w400,
-                            color:
-                                isToday ? Colors.white : AppColors.textSecondary,
+                            color: isToday
+                                ? Colors.white
+                                : AppColors.textSecondary,
                           ),
                         ),
                       ],

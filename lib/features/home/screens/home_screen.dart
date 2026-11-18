@@ -11,8 +11,8 @@ import 'package:tigerbay_app/core/constants/app_routes.dart';
 import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/data/models/booking_model.dart';
 import 'package:tigerbay_app/features/bookings/providers/booking_provider.dart';
+import 'package:tigerbay_app/features/home/providers/branch_gallery_provider.dart';
 import 'package:tigerbay_app/features/home/providers/home_provider.dart';
-import 'package:tigerbay_app/features/home/providers/newsfeed_provider.dart';
 import 'package:tigerbay_app/features/home/widgets/venue_dashboard_card.dart';
 import 'package:tigerbay_app/features/notifications/providers/user_notifications_provider.dart';
 import 'package:tigerbay_app/features/venue/screens/venue_landing_screen.dart';
@@ -59,7 +59,8 @@ class HomeScreen extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(10),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.brandRed.withValues(alpha: 0.35),
+                                  color: AppColors.brandRed
+                                      .withValues(alpha: 0.35),
                                   blurRadius: 10,
                                   offset: const Offset(0, 3),
                                 ),
@@ -111,6 +112,7 @@ class HomeScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
+
                     const SizedBox(width: 12),
 
                     // Notification Bell
@@ -149,6 +151,7 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
+
                     const SizedBox(width: 8),
 
                     // VIP Concierge Support
@@ -202,6 +205,7 @@ class HomeScreen extends ConsumerWidget {
                     final currentVenue = selectedBranch ??
                         (branchList.isNotEmpty ? branchList.first : null);
                     if (currentVenue == null) return const SizedBox.shrink();
+
                     return _VenueHeroCarouselCard(
                       venue: currentVenue,
                       onSwitchVenue: () => showVenueSelectorSheet(
@@ -235,7 +239,9 @@ class HomeScreen extends ConsumerWidget {
                 child: branchesAsync.when(
                   data: (branchList) {
                     final currentVenue = selectedBranch ??
-                        (branchList.isNotEmpty ? branchList.first : Branch.defaultBranches.first);
+                        (branchList.isNotEmpty
+                            ? branchList.first
+                            : Branch.defaultBranches.first);
                     return _FourDirectActionsRow(venue: currentVenue);
                   },
                   loading: () => const SizedBox.shrink(),
@@ -263,14 +269,16 @@ class HomeScreen extends ConsumerWidget {
 
             const SliverToBoxAdapter(child: SizedBox(height: 18)),
 
-            // ── 5. Lounge & Restaurant Gallery Section ───────────────────────
+            // ── 5. Dynamic Branch Gallery Section (display_order sorted) ────
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: branchesAsync.when(
                   data: (branchList) {
                     final currentVenue = selectedBranch ??
-                        (branchList.isNotEmpty ? branchList.first : Branch.defaultBranches.first);
+                        (branchList.isNotEmpty
+                            ? branchList.first
+                            : Branch.defaultBranches.first);
                     return _GallerySection(venue: currentVenue);
                   },
                   loading: () => const SizedBox.shrink(),
@@ -289,7 +297,6 @@ class HomeScreen extends ConsumerWidget {
 }
 
 // ── 3-Image Venue Hero Carousel Card ──────────────────────────────────────────
-
 class _VenueHeroCarouselCard extends StatefulWidget {
   final Branch venue;
   final VoidCallback onSwitchVenue;
@@ -512,7 +519,8 @@ class _VenueHeroCarouselCardState extends State<_VenueHeroCarouselCard> {
                         ),
                         const SizedBox(height: 6),
                         AppleTouchFeedback(
-                          onTap: () => showVenueWeeklyHoursModal(context, widget.venue),
+                          onTap: () =>
+                              showVenueWeeklyHoursModal(context, widget.venue),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 9,
@@ -594,7 +602,6 @@ class _VenueHeroCarouselCardState extends State<_VenueHeroCarouselCard> {
 }
 
 // ── 4 Direct Lounge Actions ───────────────────────────────────────────────────
-
 class _FourDirectActionsRow extends StatelessWidget {
   final Branch venue;
 
@@ -614,7 +621,6 @@ class _FourDirectActionsRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 6),
-
         // 2. Call Reception
         Expanded(
           child: _ActionButton(
@@ -624,7 +630,6 @@ class _FourDirectActionsRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 6),
-
         // 3. WhatsApp Concierge
         Expanded(
           child: _ActionButton(
@@ -634,7 +639,6 @@ class _FourDirectActionsRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 6),
-
         // 4. Socials (Instagram)
         Expanded(
           child: _ActionButton(
@@ -644,7 +648,6 @@ class _FourDirectActionsRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 6),
-
         // 5. Directions / Map
         Expanded(
           child: _ActionButton(
@@ -734,128 +737,101 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
-// ── Gallery Section (Curated Moments & Feed) ──────────────────────────────────
-
+// ── Dynamic Branch Gallery Section (Per-Branch & Display-Order Sorted) ────────
 class _GallerySection extends ConsumerWidget {
   final Branch venue;
 
   const _GallerySection({required this.venue});
 
-  static const List<Map<String, String>> defaultShowcase = [
-    {
-      'title': 'Signature Cocktails & Mixology',
-      'category': 'DRINKS',
-      'url': 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&q=80',
-      'description': 'Masterfully crafted signature cocktails and mocktails shaken to perfection.',
-    },
-    {
-      'title': 'Tandoori Grills & Indo-Chinese',
-      'category': 'CUISINE',
-      'url': 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=800&q=80',
-      'description': 'Authentic charcoal tandoor platters and spicy Indo-Chinese appetizers.',
-    },
-    {
-      'title': 'Savacco VIP Shisha Experience',
-      'category': 'SHISHA',
-      'url': 'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800&q=80',
-      'description': 'Exclusive Savacco, Starbuzz, and frozen ice pipe shisha blends.',
-    },
-    {
-      'title': 'Late Night Velvet Booths',
-      'category': 'AMBIANCE',
-      'url': 'https://images.unsplash.com/photo-1572116469696-31de0f17cc34?w=800&q=80',
-      'description': 'Intimate low-lit Mayfair leather booths with mood lighting and live DJ soundscapes.',
-    },
-    {
-      'title': 'Gourmet Artisan Burgers & Loaded Fries',
-      'category': 'LATE NIGHT',
-      'url': 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&q=80',
-      'description': 'Late-night cravings served until 3:30 AM / 5:00 AM nightly.',
-    },
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final feedAsync = ref.watch(newsFeedStreamProvider);
+    final galleryAsync = ref.watch(branchGalleryProvider(venue.id));
 
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF141418),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
+    return galleryAsync.when(
+      loading: () => Container(
+        height: 250,
+        decoration: BoxDecoration(
+          color: const Color(0xFF141418),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 0.8,
+          ),
+        ),
+        child: const Center(
+          child: CircularProgressIndicator(
+            color: AppColors.gold,
+            strokeWidth: 2,
+          ),
         ),
       ),
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
+      error: (_, __) => const SizedBox.shrink(),
+      data: (items) {
+        if (items.isEmpty) {
+          return const SizedBox.shrink();
+        }
+
+        final cards = items
+            .map(
+              (item) => _GalleryCardData(
+                title: item.title,
+                subtitle: item.subtitle,
+                badge: item.category,
+                imageUrl: item.imageUrl,
+              ),
+            )
+            .toList();
+
+        return Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF141418),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.08),
+              width: 0.8,
+            ),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Icon(
-                      Icons.photo_library_outlined,
-                      color: AppColors.champagneGold,
-                      size: 16,
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.photo_library_outlined,
+                          color: AppColors.champagneGold,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'GALLERY',
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 2.0,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
                     Text(
-                      'GALLERY',
-                      style: GoogleFonts.outfit(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2.0,
-                        color: Colors.white,
+                      'Moments & Ambiance',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.champagneGold,
                       ),
                     ),
                   ],
                 ),
-                Text(
-                  'Moments & Ambiance',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.champagneGold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Horizontal Gallery Cards
-          feedAsync.when(
-            data: (feedItems) {
-              final List<_GalleryCardData> cards = [];
-
-              for (final f in feedItems) {
-                if (f.imageUrl != null && f.imageUrl!.isNotEmpty) {
-                  cards.add(_GalleryCardData(
-                    title: f.title,
-                    subtitle: f.previewText.isNotEmpty ? f.previewText : f.timeAgoLabel,
-                    badge: 'FEED POST',
-                    imageUrl: f.imageUrl!,
-                    isFeedPost: true,
-                  ));
-                }
-              }
-
-              for (final item in defaultShowcase) {
-                cards.add(_GalleryCardData(
-                  title: item['title']!,
-                  subtitle: item['description']!,
-                  badge: item['category']!,
-                  imageUrl: item['url']!,
-                  isFeedPost: false,
-                ));
-              }
-
-              return SizedBox(
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
                 height: 210,
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -863,57 +839,14 @@ class _GallerySection extends ConsumerWidget {
                   physics: const BouncingScrollPhysics(),
                   itemCount: cards.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 12),
-                  itemBuilder: (context, idx) => _GalleryPhotoCard(card: cards[idx]),
+                  itemBuilder: (context, idx) =>
+                      _GalleryPhotoCard(card: cards[idx]),
                 ),
-              );
-            },
-            loading: () => SizedBox(
-              height: 210,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                itemCount: defaultShowcase.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (context, idx) {
-                  final item = defaultShowcase[idx];
-                  return _GalleryPhotoCard(
-                    card: _GalleryCardData(
-                      title: item['title']!,
-                      subtitle: item['description']!,
-                      badge: item['category']!,
-                      imageUrl: item['url']!,
-                      isFeedPost: false,
-                    ),
-                  );
-                },
               ),
-            ),
-            error: (_, __) => SizedBox(
-              height: 210,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                itemCount: defaultShowcase.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (context, idx) {
-                  final item = defaultShowcase[idx];
-                  return _GalleryPhotoCard(
-                    card: _GalleryCardData(
-                      title: item['title']!,
-                      subtitle: item['description']!,
-                      badge: item['category']!,
-                      imageUrl: item['url']!,
-                      isFeedPost: false,
-                    ),
-                  );
-                },
-              ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -923,14 +856,12 @@ class _GalleryCardData {
   final String subtitle;
   final String badge;
   final String imageUrl;
-  final bool isFeedPost;
 
   const _GalleryCardData({
     required this.title,
     required this.subtitle,
     required this.badge,
     required this.imageUrl,
-    required this.isFeedPost,
   });
 }
 
@@ -949,10 +880,8 @@ class _GalleryPhotoCard extends StatelessWidget {
           color: const Color(0xFF1A1A20),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: card.isFeedPost
-                ? AppColors.gold.withValues(alpha: 0.5)
-                : Colors.white.withValues(alpha: 0.08),
-            width: card.isFeedPost ? 1.0 : 0.8,
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 0.8,
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -973,7 +902,10 @@ class _GalleryPhotoCard extends StatelessWidget {
                 ),
                 errorWidget: (_, __, ___) => Container(
                   color: const Color(0xFF18181E),
-                  child: const Icon(Icons.image_not_supported_rounded, color: Colors.white30),
+                  child: const Icon(
+                    Icons.image_not_supported_rounded,
+                    color: Colors.white30,
+                  ),
                 ),
               ),
             ),
@@ -991,28 +923,28 @@ class _GalleryPhotoCard extends StatelessWidget {
                 ),
               ),
             ),
-            Positioned(
-              top: 10,
-              left: 10,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: card.isFeedPost
-                      ? AppColors.gold
-                      : Colors.black.withValues(alpha: 0.7),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  card.badge,
-                  style: GoogleFonts.outfit(
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
-                    color: card.isFeedPost ? Colors.black : AppColors.champagneGold,
+            if (card.badge.isNotEmpty)
+              Positioned(
+                top: 10,
+                left: 10,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    card.badge,
+                    style: GoogleFonts.outfit(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                      color: AppColors.champagneGold,
+                    ),
                   ),
                 ),
               ),
-            ),
             Positioned(
               bottom: 12,
               left: 12,
@@ -1031,16 +963,18 @@ class _GalleryPhotoCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    card.subtitle,
-                    style: GoogleFonts.poppins(
-                      fontSize: 10,
-                      color: Colors.white70,
+                  if (card.subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      card.subtitle,
+                      style: GoogleFonts.poppins(
+                        fontSize: 10,
+                        color: Colors.white70,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -1086,26 +1020,29 @@ void _showPhotoDetailModal(BuildContext context, _GalleryCardData card) {
                 fit: BoxFit.cover,
               ),
             ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AppColors.gold.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    card.badge,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.gold,
+            if (card.badge.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.gold.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      card.badge,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.gold,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
             const SizedBox(height: 8),
             Text(
               card.title,
@@ -1115,15 +1052,17 @@ void _showPhotoDetailModal(BuildContext context, _GalleryCardData card) {
                 color: Colors.white,
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              card.subtitle,
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-                height: 1.4,
+            if (card.subtitle.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                card.subtitle,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 16),
           ],
         ),
@@ -1133,7 +1072,6 @@ void _showPhotoDetailModal(BuildContext context, _GalleryCardData card) {
 }
 
 // ── Upcoming Booking Pass ─────────────────────────────────────────────────────
-
 class _UpcomingBookingPass extends StatelessWidget {
   final BookingModel booking;
   final VoidCallback onTap;
@@ -1191,7 +1129,9 @@ class _UpcomingBookingPass extends StatelessWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.success.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
@@ -1253,7 +1193,6 @@ class _UpcomingBookingPass extends StatelessWidget {
 }
 
 // ── Venue Selector Bottom Sheet ───────────────────────────────────────────────
-
 void showVenueSelectorSheet(
   BuildContext context, {
   required List<Branch> branches,
@@ -1314,7 +1253,6 @@ void showVenueSelectorSheet(
                 itemBuilder: (ctx, index) {
                   final b = branches[index];
                   final bool isSelected = selected?.id == b.id;
-
                   return AppleTouchFeedback(
                     onTap: () {
                       onSelected(b);
