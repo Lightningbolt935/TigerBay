@@ -118,7 +118,7 @@ class EnvConfig {
     if (envVal.contains('.apps.googleusercontent.com')) {
       return envVal;
     }
-    return '';
+    return '887005202939-17lt5hs4rae4i8rrslc86i70velaqich.apps.googleusercontent.com';
   }
 
   static String get appScheme {

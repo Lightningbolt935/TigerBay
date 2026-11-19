@@ -634,7 +634,9 @@ class AuthRepository {
         try {
           final googleSignIn = GoogleSignIn(
             clientId: iosClientId,
-            serverClientId: webClientId.isNotEmpty ? webClientId : null,
+            serverClientId: (webClientId.isNotEmpty && webClientId != iosClientId)
+                ? webClientId
+                : null,
             scopes: ['email', 'profile'],
           );
 
