@@ -1,7 +1,7 @@
 name: tigerbay_app
 description: TigerBay International Member Loyalty App
 publish_to: 'none'
-version: 1.0.8+111
+version: 2.0.0+112
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
