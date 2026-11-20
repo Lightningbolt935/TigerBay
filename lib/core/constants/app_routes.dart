@@ -14,8 +14,9 @@ class AppRoutes {
   static const String registrationVerification = '/registration-verification';
   static const String pendingVerification = '/pending-verification';
 
-  // Paywall Gate
+  // Paywall & Membership Management
   static const String membershipPaywall = '/membership-paywall';
+  static const String manageMembership = '/manage-membership';
 
   // Main tabs
   static const String home = '/home';

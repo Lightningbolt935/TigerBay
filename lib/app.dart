@@ -24,6 +24,7 @@ import 'package:tigerbay_app/features/auth/screens/forgot_password_screen.dart';
 import 'package:tigerbay_app/features/auth/screens/registration_verification_screen.dart';
 import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/features/membership/screens/membership_paywall_screen.dart';
+import 'package:tigerbay_app/features/membership/screens/manage_membership_screen.dart';
 
 // ── 5. Core Application Screens ──────────────────────────────────────────────
 import 'package:tigerbay_app/features/home/screens/home_screen.dart';
@@ -248,10 +249,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       // They can NEVER access their dashboard or club tabs until membership is active.
       if (!isMembershipActive || isMembershipExpired) {
         if (loc == AppRoutes.membershipPaywall ||
+            loc == AppRoutes.manageMembership ||
             loc == AppRoutes.forgotPassword ||
             loc == AppRoutes.registrationVerification ||
             loc == AppRoutes.contactUs) {
-          return null; // Stay on paywall, forgot password, registration verification, or contact us
+          return null; // Stay on paywall, manage membership, forgot password, registration verification, or contact us
         }
         debugPrint(
           '[TigerBay Router] Inactive/expired member (active=$isMembershipActive, expired=$isMembershipExpired) '
@@ -369,6 +371,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.membershipPaywall,
         builder: (_, __) => const MembershipPaywallScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.manageMembership,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, __) => const ManageMembershipScreen(),
       ),
 
       // ── Notifications Inbox (full-screen, outside shell) ──────────

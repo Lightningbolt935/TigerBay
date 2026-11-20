@@ -18,6 +18,7 @@ class UserProfile {
   final int? homeSiteId;
   final int? membershipTierId;
   final String membershipStatus;
+  final bool membershipCancelAtPeriodEnd;
   final int stripsBalance;
   final String? memberCode;
   final List<String> diningPreferences;
@@ -36,6 +37,7 @@ class UserProfile {
     this.homeSiteId,
     this.membershipTierId,
     this.membershipStatus = 'inactive',
+    this.membershipCancelAtPeriodEnd = false,
     this.stripsBalance = 0,
     this.memberCode,
     this.diningPreferences = const [],
@@ -44,9 +46,14 @@ class UserProfile {
   });
 
   /// Whether this user has an active paid membership and can access the app.
+  /// For normal cancellations, benefits remain fully active until `membershipExpiresAt`.
   bool get isMembershipActive {
-    if (membershipStatus != 'active') return false;
-    if (membershipTierId == null) return false;
+    if (membershipStatus != 'active' &&
+        membershipStatus != 'cancelling' &&
+        !membershipCancelAtPeriodEnd) {
+      return false;
+    }
+    if (membershipTierId == null || membershipTierId == 0) return false;
     if (membershipExpiresAt != null &&
         DateTime.now().isAfter(membershipExpiresAt!)) {
       return false;
@@ -54,12 +61,31 @@ class UserProfile {
     return true;
   }
 
-  /// Whether this user's membership has expired.
+  /// Whether this user's membership has expired or ended.
   bool get isMembershipExpired {
-    if (membershipStatus == 'expired') return true;
+    if (membershipStatus == 'expired' || membershipStatus == 'cancelled') {
+      return true;
+    }
     if (membershipExpiresAt != null &&
         DateTime.now().isAfter(membershipExpiresAt!)) {
       return true;
+    }
+    return false;
+  }
+
+  /// Whether cancellation is scheduled for the end of the current paid billing cycle.
+  bool get isCancelScheduled =>
+      membershipCancelAtPeriodEnd || membershipStatus == 'cancelling';
+
+  /// Whether the user is within the UK 14-day statutory cooling-off window.
+  bool get isWithinCoolingOffPeriod {
+    if (!isMembershipActive) return false;
+    if (membershipExpiresAt != null) {
+      final approxStartDate =
+          membershipExpiresAt!.subtract(const Duration(days: 30));
+      final daysSinceActivation =
+          DateTime.now().difference(approxStartDate).inDays;
+      return daysSinceActivation <= 14;
     }
     return false;
   }
@@ -141,6 +167,9 @@ class UserProfile {
       membershipTierId: _safeInt(map['membership_tier_id']),
       membershipStatus:
           (map['membership_status'] as String?) ?? 'inactive',
+      membershipCancelAtPeriodEnd:
+          map['membership_cancel_at_period_end'] == true ||
+              map['membership_status'] == 'cancelling',
       stripsBalance: _safeInt(map['strips_balance']) ?? 0,
       memberCode: map['member_code']?.toString(),
       diningPreferences: diningPrefs,
@@ -184,6 +213,7 @@ class UserProfile {
     int? homeSiteId,
     int? membershipTierId,
     String? membershipStatus,
+    bool? membershipCancelAtPeriodEnd,
     int? stripsBalance,
     String? memberCode,
     List<String>? diningPreferences,
@@ -201,6 +231,8 @@ class UserProfile {
       homeSiteId: homeSiteId ?? this.homeSiteId,
       membershipTierId: membershipTierId ?? this.membershipTierId,
       membershipStatus: membershipStatus ?? this.membershipStatus,
+      membershipCancelAtPeriodEnd:
+          membershipCancelAtPeriodEnd ?? this.membershipCancelAtPeriodEnd,
       stripsBalance: stripsBalance ?? this.stripsBalance,
       memberCode: memberCode ?? this.memberCode,
       diningPreferences: diningPreferences ?? this.diningPreferences,

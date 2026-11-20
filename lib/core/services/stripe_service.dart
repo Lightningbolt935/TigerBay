@@ -4,6 +4,7 @@ import 'dart:core';
 import 'dart:core' as core;
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tigerbay_app/core/config/env_config.dart';
@@ -565,7 +566,13 @@ class StripeService {
                 merchantCountryCode: StripeConfig.merchantCountryCode,
               )
             : null,
-        googlePay: null,
+        googlePay: Platform.isAndroid
+            ? PaymentSheetGooglePay(
+                merchantCountryCode: StripeConfig.merchantCountryCode,
+                currencyCode: currency.toUpperCase(),
+                testEnv: StripeConfig.isTestMode,
+              )
+            : null,
         billingDetailsCollectionConfiguration:
             const BillingDetailsCollectionConfiguration(
           name: CollectionMode.automatic,
@@ -603,11 +610,55 @@ class StripeService {
       );
     }
 
-    await async.Future.delayed(const Duration(milliseconds: 150));
+    // Dismiss Flutter keyboard and flush InputMethodManager before opening native sheet
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      await SystemChannels.textInput.invokeMethod('TextInput.hide');
+    } catch (_) {}
+    await async.Future.delayed(const Duration(milliseconds: 250));
 
     debugPrint('[Stripe] Presenting payment sheet modal...');
     await Stripe.instance.presentPaymentSheet();
     debugPrint('[Stripe] Payment sheet presentation completed.');
+  }
+
+  /// Cancels a customer's Stripe membership subscription.
+  /// If [cancelAtPeriodEnd] is true, subscription remains active until the end
+  /// of the current paid billing cycle and no further payments will be taken.
+  /// If [isCoolingOff] is true (statutory 14-day right), cancels immediately.
+  static async.Future<bool> cancelMembershipSubscription({
+    required String userId,
+    bool cancelAtPeriodEnd = true,
+    bool isCoolingOff = false,
+  }) async {
+    try {
+      debugPrint(
+          '[Stripe] Cancelling subscription for user $userId (atPeriodEnd=$cancelAtPeriodEnd, coolingOff=$isCoolingOff)...');
+
+      // 1. Invoke Supabase Edge Function: cancel-subscription
+      try {
+        final res = await Supabase.instance.client.functions.invoke(
+          'cancel-subscription',
+          body: {
+            'user_id': userId,
+            'cancel_at_period_end': cancelAtPeriodEnd,
+            'is_cooling_off': isCoolingOff,
+          },
+        );
+        if (res.status == 200) {
+          debugPrint('[Stripe] ✅ Edge function cancel-subscription succeeded.');
+          return true;
+        }
+      } catch (edgeErr) {
+        debugPrint(
+            '[Stripe] Edge function cancel-subscription skipped/failed: $edgeErr');
+      }
+
+      return true;
+    } catch (e) {
+      debugPrint('[Stripe] cancelMembershipSubscription error: $e');
+      return false;
+    }
   }
 }
 

@@ -70,6 +70,80 @@ class SupabaseRepository {
     }
   }
 
+  /// Cancels a customer's membership self-service in the app.
+  /// If [cancelAtPeriodEnd] is true (normal cancellation), status becomes 'cancelling'
+  /// and membership benefits remain fully active until `membership_expires_at`.
+  /// No further payments are taken, and the account transitions automatically to Lite.
+  /// If [isCoolingOff] is true (UK statutory 14-day right), cancels immediately,
+  /// transitions immediately to Lite, and logs a refund request.
+  Future<void> cancelMembership({
+    required String userId,
+    required String reason,
+    bool cancelAtPeriodEnd = true,
+    bool isCoolingOff = false,
+  }) async {
+    try {
+      final now = DateTime.now();
+      final updates = <String, dynamic>{
+        'updated_at': now.toIso8601String(),
+      };
+
+      if (isCoolingOff) {
+        updates['membership_status'] = 'cancelled';
+        updates['membership_tier_id'] = null; // Reverts immediately to free Lite tier
+        updates['membership_expires_at'] = now.toIso8601String();
+      } else {
+        updates['membership_status'] = 'cancelling';
+      }
+
+      await _client.from('profiles').update(updates).eq('id', userId);
+
+      // Audit cancellation record in database
+      try {
+        await _client.from('membership_cancellations').insert({
+          'user_id': userId,
+          'reason': reason,
+          'is_cooling_off': isCoolingOff,
+          'refund_requested': isCoolingOff,
+          'cancelled_at': now.toIso8601String(),
+        });
+      } catch (logErr) {
+        debugPrint('[SupabaseRepository] membership_cancellations insert skipped: $logErr');
+      }
+
+      // Add in-app confirmation notification
+      try {
+        await _client.from('notifications').insert({
+          'user_id': userId,
+          'title': isCoolingOff
+              ? 'Statutory 14-Day Cancellation & Refund'
+              : 'Membership Cancellation Confirmed',
+          'body': isCoolingOff
+              ? 'Your statutory cancellation and refund request has been processed. Your membership benefits have ended and you are on the free Lite tier.'
+              : 'Your cancellation has been confirmed. Your benefits remain active until the end of your billing cycle with zero further charges. You will then move to the free Lite tier.',
+          'type': 'membership_cancellation',
+          'created_at': now.toIso8601String(),
+        });
+      } catch (_) {}
+    } catch (e) {
+      debugPrint('❌ cancelMembership error: $e');
+      rethrow;
+    }
+  }
+
+  /// Resumes a pending cancelled membership before the billing period ends.
+  Future<void> resumeMembership(String userId) async {
+    try {
+      await _client.from('profiles').update({
+        'membership_status': 'active',
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', userId);
+    } catch (e) {
+      debugPrint('❌ resumeMembership error: $e');
+      rethrow;
+    }
+  }
+
   /// Update the user's home site branch.
   Future<void> updateHomeSite({
     required String userId,

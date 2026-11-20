@@ -165,10 +165,10 @@ class ProfileScreen extends ConsumerWidget {
               tiles: [
                 _SettingsTile(
                   icon: CupertinoIcons.sparkles,
-                  label: 'Membership',
+                  label: 'Manage Membership',
                   subtitle: _membershipLabel(profile),
                   subtitleColor: _membershipColor(profile),
-                  onTap: () => context.push(AppRoutes.membershipPaywall),
+                  onTap: () => context.push(AppRoutes.manageMembership),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -306,13 +306,15 @@ class ProfileScreen extends ConsumerWidget {
 
   String _membershipLabel(profile) {
     if (profile == null) return 'No membership';
+    if (profile.isCancelScheduled == true) return 'Cancellation scheduled';
     final status = profile.membershipStatus;
     if (status == 'active') return 'Active member';
     if (status == 'expired') return 'Membership expired';
-    return 'No active membership';
+    return 'Lite (Free)';
   }
 
   Color _membershipColor(profile) {
+    if (profile?.isCancelScheduled == true) return const Color(0xFFE8C55A);
     if (profile?.membershipStatus == 'active') return AppColors.success;
     if (profile?.membershipStatus == 'expired') return AppColors.warning;
     return AppColors.textSecondary;

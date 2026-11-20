@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tigerbay_app/core/services/stripe_service.dart';
 import 'package:tigerbay_app/data/models/membership_tier_model.dart';
 import 'package:tigerbay_app/features/auth/providers/profile_state_provider.dart';
 
@@ -112,6 +113,83 @@ class MembershipActivationNotifier
       return true;
     } catch (error) {
       debugPrint('[MembershipActivation] ERROR: $error');
+      state = state.copyWith(
+        isProcessing: false,
+        isSuccess: false,
+        error: error.toString(),
+      );
+      return false;
+    }
+  }
+
+  /// Cancels the member's current subscription.
+  /// If [isCoolingOff] is true (14-day statutory right), cancels immediately with refund.
+  /// Otherwise, keeps benefits active until the end of the paid billing period
+  /// and stops all future automatic subscription payments.
+  Future<bool> cancelMembership({
+    required String reason,
+    bool isCoolingOff = false,
+  }) async {
+    if (state.isProcessing) return false;
+    state = state.copyWith(isProcessing: true, clearError: true);
+
+    try {
+      final userId = _client.auth.currentUser?.id;
+      if (userId == null) {
+        throw Exception('No authenticated user found.');
+      }
+
+      // 1. Cancel in database
+      final repo = _ref.read(supabaseRepositoryProvider);
+      await repo.cancelMembership(
+        userId: userId,
+        reason: reason,
+        cancelAtPeriodEnd: !isCoolingOff,
+        isCoolingOff: isCoolingOff,
+      );
+
+      // 2. Cancel Stripe subscription so no further automatic payments are taken
+      await StripeService.cancelMembershipSubscription(
+        userId: userId,
+        cancelAtPeriodEnd: !isCoolingOff,
+        isCoolingOff: isCoolingOff,
+      );
+
+      // 3. Refresh profile state
+      await _ref.read(profileStateProvider.notifier).refreshProfile();
+
+      state = state.copyWith(isProcessing: false, isSuccess: true);
+      return true;
+    } catch (error) {
+      debugPrint('[MembershipCancellation] ERROR: $error');
+      state = state.copyWith(
+        isProcessing: false,
+        isSuccess: false,
+        error: error.toString(),
+      );
+      return false;
+    }
+  }
+
+  /// Resumes a pending cancelled membership before it expires.
+  Future<bool> resumeMembership() async {
+    if (state.isProcessing) return false;
+    state = state.copyWith(isProcessing: true, clearError: true);
+
+    try {
+      final userId = _client.auth.currentUser?.id;
+      if (userId == null) {
+        throw Exception('No authenticated user found.');
+      }
+
+      final repo = _ref.read(supabaseRepositoryProvider);
+      await repo.resumeMembership(userId);
+      await _ref.read(profileStateProvider.notifier).refreshProfile();
+
+      state = state.copyWith(isProcessing: false, isSuccess: true);
+      return true;
+    } catch (error) {
+      debugPrint('[MembershipResume] ERROR: $error');
       state = state.copyWith(
         isProcessing: false,
         isSuccess: false,
