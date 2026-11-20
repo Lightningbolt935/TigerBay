@@ -123,14 +123,15 @@ class MembershipActivationNotifier
   }
 
   /// Cancels the member's current subscription.
-  /// If [isCoolingOff] is true (14-day statutory right), cancels immediately with refund.
+  /// If [isCoolingOff] is true (14-day statutory right), executes a real refund
+  /// via Stripe and reverts immediately to the free Lite tier.
   /// Otherwise, keeps benefits active until the end of the paid billing period
   /// and stops all future automatic subscription payments.
-  Future<bool> cancelMembership({
+  Future<StripeRefundResult?> cancelMembership({
     required String reason,
     bool isCoolingOff = false,
   }) async {
-    if (state.isProcessing) return false;
+    if (state.isProcessing) return null;
     state = state.copyWith(isProcessing: true, clearError: true);
 
     try {
@@ -139,27 +140,29 @@ class MembershipActivationNotifier
         throw Exception('No authenticated user found.');
       }
 
-      // 1. Cancel in database
+      // 1. Cancel in database & execute real refund if cooling-off
       final repo = _ref.read(supabaseRepositoryProvider);
-      await repo.cancelMembership(
+      final refundResult = await repo.cancelMembership(
         userId: userId,
         reason: reason,
         cancelAtPeriodEnd: !isCoolingOff,
         isCoolingOff: isCoolingOff,
       );
 
-      // 2. Cancel Stripe subscription so no further automatic payments are taken
-      await StripeService.cancelMembershipSubscription(
-        userId: userId,
-        cancelAtPeriodEnd: !isCoolingOff,
-        isCoolingOff: isCoolingOff,
-      );
+      // 2. Stop future Stripe recurring charges if normal cancellation
+      if (!isCoolingOff) {
+        await StripeService.cancelMembershipSubscription(
+          userId: userId,
+          cancelAtPeriodEnd: true,
+          isCoolingOff: false,
+        );
+      }
 
       // 3. Refresh profile state
       await _ref.read(profileStateProvider.notifier).refreshProfile();
 
       state = state.copyWith(isProcessing: false, isSuccess: true);
-      return true;
+      return refundResult;
     } catch (error) {
       debugPrint('[MembershipCancellation] ERROR: $error');
       state = state.copyWith(
@@ -167,35 +170,7 @@ class MembershipActivationNotifier
         isSuccess: false,
         error: error.toString(),
       );
-      return false;
-    }
-  }
-
-  /// Resumes a pending cancelled membership before it expires.
-  Future<bool> resumeMembership() async {
-    if (state.isProcessing) return false;
-    state = state.copyWith(isProcessing: true, clearError: true);
-
-    try {
-      final userId = _client.auth.currentUser?.id;
-      if (userId == null) {
-        throw Exception('No authenticated user found.');
-      }
-
-      final repo = _ref.read(supabaseRepositoryProvider);
-      await repo.resumeMembership(userId);
-      await _ref.read(profileStateProvider.notifier).refreshProfile();
-
-      state = state.copyWith(isProcessing: false, isSuccess: true);
-      return true;
-    } catch (error) {
-      debugPrint('[MembershipResume] ERROR: $error');
-      state = state.copyWith(
-        isProcessing: false,
-        isSuccess: false,
-        error: error.toString(),
-      );
-      return false;
+      return null;
     }
   }
 

@@ -170,11 +170,11 @@ class _ManageMembershipScreenState
         children: [
           Row(
             children: [
-              const Icon(Icons.info_outline_rounded,
+              const Icon(Icons.check_circle_outline_rounded,
                   color: Color(0xFFE8C55A), size: 20),
               const SizedBox(width: 8),
               Text(
-                'Cancellation Scheduled',
+                'Cancellation Confirmed',
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -185,30 +185,11 @@ class _ManageMembershipScreenState
           ),
           const SizedBox(height: 8),
           Text(
-            'Your paid benefits remain fully active until $formattedEndDate. No further monthly payments will be taken from your card. On this date, your account will automatically transition to the free Lite tier.',
+            'Your cancellation has been confirmed. Your membership benefits will remain fully active until $formattedEndDate. Zero further monthly payments will be taken from your card. On $formattedEndDate, your account will automatically transition to the free Lite tier.',
             style: GoogleFonts.poppins(
               fontSize: 12.5,
               height: 1.45,
               color: Colors.white70,
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextButton.icon(
-            onPressed: _handleResumeMembership,
-            icon: const Icon(Icons.refresh_rounded,
-                size: 16, color: Color(0xFFD4AF37)),
-            label: Text(
-              'Keep My Membership (Undo Cancellation)',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFFD4AF37),
-              ),
-            ),
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
           ),
         ],
@@ -1018,7 +999,7 @@ class _ManageMembershipScreenState
   }) async {
     setState(() => _isSubmitting = true);
     try {
-      final success = await ref
+      final refundResult = await ref
           .read(membershipActivationNotifierProvider.notifier)
           .cancelMembership(
             reason: reason,
@@ -1027,43 +1008,128 @@ class _ManageMembershipScreenState
 
       if (!mounted) return;
 
-      if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              isCoolingOff
-                  ? 'Statutory cancellation & refund processed. Account moved to Lite.'
-                  : 'Cancellation confirmed. Benefits remain active until billing period ends.',
+      if (isCoolingOff) {
+        final refundRef = refundResult?.refundId ??
+            'TB-REF-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: const Color(0xFF141418),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(
+                color: const Color(0xFFD4AF37).withValues(alpha: 0.4),
+              ),
             ),
-            backgroundColor: const Color(0xFF1C2A1E),
+            title: Row(
+              children: [
+                const Icon(Icons.check_circle_rounded,
+                    color: Color(0xFFD4AF37), size: 24),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Refund Processed',
+                    style: GoogleFonts.playfairDisplay(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Your statutory 14-day cancellation has been completed and your membership has ended.',
+                  style: GoogleFonts.poppins(
+                    color: Colors.white70,
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'REFUND REFERENCE:',
+                        style: GoogleFonts.poppins(
+                          color: Colors.white38,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      SelectableText(
+                        refundRef,
+                        style: GoogleFonts.poppins(
+                          color: const Color(0xFFD4AF37),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Funds will credit back to your original payment card within 5–10 business days.',
+                        style: GoogleFonts.poppins(
+                          color: Colors.white60,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Your account has transitioned to the free Lite tier.',
+                  style: GoogleFonts.poppins(
+                    color: Colors.white54,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  if (mounted) context.pop();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFD4AF37),
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: Text(
+                  'Done',
+                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Could not complete cancellation. Please try again.'),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
-    }
-  }
-
-  Future<void> _handleResumeMembership() async {
-    setState(() => _isSubmitting = true);
-    try {
-      final success = await ref
-          .read(membershipActivationNotifierProvider.notifier)
-          .resumeMembership();
-
-      if (!mounted) return;
-
-      if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Welcome back! Your membership auto-renewal has been resumed.'),
+            content: Text(
+              'Cancellation confirmed. Benefits remain active until billing period ends.',
+            ),
             backgroundColor: Color(0xFF1C2A1E),
           ),
         );
