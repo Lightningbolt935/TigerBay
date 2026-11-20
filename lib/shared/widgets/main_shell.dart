@@ -8,14 +8,30 @@ import 'package:tigerbay_app/core/constants/app_colors.dart';
 import 'package:tigerbay_app/core/constants/app_routes.dart';
 import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/features/auth/providers/profile_state_provider.dart';
+import 'package:tigerbay_app/services/app_update_service.dart';
 import 'apple_touch_feedback.dart';
 
 /// ═══════════════════════════════════════════════════════════════════════════
 /// TigerBay International — Main Shell (Apple Floating Frosted Glass Dock)
 /// ═══════════════════════════════════════════════════════════════════════════
-class MainShell extends ConsumerWidget {
+class MainShell extends ConsumerStatefulWidget {
   final Widget child;
   const MainShell({super.key, required this.child});
+
+  @override
+  ConsumerState<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends ConsumerState<MainShell> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        AppUpdateService.showUpdateDialogIfAvailable(context);
+      }
+    });
+  }
 
   static const List<_NavItem> _items = [
     _NavItem(
@@ -67,7 +83,7 @@ class MainShell extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     // ── Navigate to Membership Paywall when Plan Expires while inside shell ───
     ref.listen<bool>(isMembershipExpiredProvider, (previous, isExpired) {
       if (isExpired) {
@@ -81,7 +97,7 @@ class MainShell extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.brandBlack,
       extendBody: true,
-      body: child,
+      body: widget.child,
       bottomNavigationBar: SafeArea(
         top: false,
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),

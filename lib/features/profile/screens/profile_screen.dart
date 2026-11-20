@@ -20,6 +20,8 @@ import '../../../services/biometric_service.dart';
 import '../../../services/firebase_phone_auth_service.dart';
 import '../../bookings/providers/booking_provider.dart';
 import '../../../data/models/booking_model.dart';
+import '../../../services/app_update_service.dart';
+import '../../../core/config/env_config.dart';
 import '../providers/profile_provider.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -238,17 +240,59 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
 
-          // App version
+          // App version & Update check
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.only(top: 20, bottom: 96),
               child: Center(
-                child: Text(
-                  'TigerBay International v1.0',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: AppColors.textHint,
-                  ),
+                child: FutureBuilder<String>(
+                  future: AppUpdateService.getCurrentVersion(),
+                  builder: (context, snapshot) {
+                    final version = snapshot.data ?? EnvConfig.appVersion;
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'TigerBay International v$version (Build ${EnvConfig.buildNumber})',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            color: AppColors.textHint,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        GestureDetector(
+                          onTap: () async {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Checking for updates...'),
+                                duration: Duration(seconds: 1),
+                              ),
+                            );
+                            final info = await AppUpdateService.checkUpdate(forceRefresh: true);
+                            if (!context.mounted) return;
+                            if (info != null && info.hasUpdate) {
+                              AppUpdateService.showUpdateDialogIfAvailable(context, forceCheck: true);
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('You are on the latest version (v$version).'),
+                                  backgroundColor: const Color(0xFF141418),
+                                ),
+                              );
+                            }
+                          },
+                          child: Text(
+                            'Check for Updates',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFFD4AF37),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),

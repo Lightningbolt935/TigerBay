@@ -127,6 +127,13 @@ class EnvConfig {
     return _resolve('APP_SCHEME', defaultValue: 'io.tigerbay.app');
   }
 
+  // ── App Version & Store Metadata ───────────────────────────────────────────
+  static const String appVersion = '2.0.1';
+  static const String buildNumber = '113';
+  static const String iosAppId = '6823727724';
+  static const String androidPackageName = 'com.tigerbay.tigerbay_app';
+  static const String iosBundleId = 'com.tigerbay.tigerbayApp';
+
   // ── Twilio ─────────────────────────────────────────────────────────────────
 
   static String get twilioAccountSid {
