@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tigerbay_app/core/services/stripe_service.dart';
 import 'package:tigerbay_app/data/models/membership_tier_model.dart';
+import 'package:tigerbay_app/data/models/statutory_refund_claim.dart';
 import 'package:tigerbay_app/features/auth/providers/profile_state_provider.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -123,13 +124,14 @@ class MembershipActivationNotifier
   }
 
   /// Cancels the member's current subscription.
-  /// If [isCoolingOff] is true (14-day statutory right), executes a real refund
-  /// via Stripe and reverts immediately to the free Lite tier.
+  /// If [isCoolingOff] is true (14-day statutory right), immediately reverts to Lite
+  /// and lodges a formal, audited statutory cooling-off claim for accounts reconciliation.
   /// Otherwise, keeps benefits active until the end of the paid billing period
   /// and stops all future automatic subscription payments.
-  Future<StripeRefundResult?> cancelMembership({
+  Future<StatutoryRefundClaim?> cancelMembership({
     required String reason,
     bool isCoolingOff = false,
+    int? branchId,
   }) async {
     if (state.isProcessing) return null;
     state = state.copyWith(isProcessing: true, clearError: true);
@@ -140,29 +142,28 @@ class MembershipActivationNotifier
         throw Exception('No authenticated user found.');
       }
 
-      // 1. Cancel in database & execute real refund if cooling-off
+      // 1. Cancel in database & register statutory claim if cooling-off
       final repo = _ref.read(supabaseRepositoryProvider);
-      final refundResult = await repo.cancelMembership(
+      final claim = await repo.cancelMembership(
         userId: userId,
         reason: reason,
         cancelAtPeriodEnd: !isCoolingOff,
         isCoolingOff: isCoolingOff,
+        branchId: branchId,
       );
 
-      // 2. Stop future Stripe recurring charges if normal cancellation
-      if (!isCoolingOff) {
-        await StripeService.cancelMembershipSubscription(
-          userId: userId,
-          cancelAtPeriodEnd: true,
-          isCoolingOff: false,
-        );
-      }
+      // 2. Stop future Stripe recurring auto-renewals
+      await StripeService.cancelMembershipSubscription(
+        userId: userId,
+        cancelAtPeriodEnd: !isCoolingOff,
+        isCoolingOff: isCoolingOff,
+      );
 
       // 3. Refresh profile state
       await _ref.read(profileStateProvider.notifier).refreshProfile();
 
       state = state.copyWith(isProcessing: false, isSuccess: true);
-      return refundResult;
+      return claim;
     } catch (error) {
       debugPrint('[MembershipCancellation] ERROR: $error');
       state = state.copyWith(

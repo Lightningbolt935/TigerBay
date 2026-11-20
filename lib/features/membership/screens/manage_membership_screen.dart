@@ -912,7 +912,7 @@ class _ManageMembershipScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'You are exercising your statutory right to cancel within 14 days of purchase.',
+              'You are exercising your statutory right to cancel within 14 days of purchase under the UK Consumer Contracts Regulations 2013.',
               style: GoogleFonts.poppins(fontSize: 12.5, color: Colors.white70),
             ),
             const SizedBox(height: 12),
@@ -926,7 +926,7 @@ class _ManageMembershipScreenState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '• Full/pro-rata refund processed to original card.',
+                    '• Formal statutory refund claim logged under UK CCR (2013).',
                     style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.white70),
                   ),
                   const SizedBox(height: 6),
@@ -936,7 +936,12 @@ class _ManageMembershipScreenState
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '• Account reverts immediately to free Lite tier.',
+                    '• Account reverts immediately to the free Lite tier.',
+                    style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.white70),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '• Finance department reconciles payment attribution and issues card reimbursement within statutory 14 days.',
                     style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.white70),
                   ),
                 ],
@@ -966,7 +971,7 @@ class _ManageMembershipScreenState
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: Text(
-              'Confirm Refund & Cancel',
+              'Submit Statutory Claim',
               style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
             ),
           ),
@@ -999,18 +1004,20 @@ class _ManageMembershipScreenState
   }) async {
     setState(() => _isSubmitting = true);
     try {
-      final refundResult = await ref
+      final profile = ref.read(userProfileProvider);
+      final claim = await ref
           .read(membershipActivationNotifierProvider.notifier)
           .cancelMembership(
             reason: reason,
             isCoolingOff: isCoolingOff,
+            branchId: profile?.homeSiteId,
           );
 
       if (!mounted) return;
 
       if (isCoolingOff) {
-        final refundRef = refundResult?.refundId ??
-            'TB-REF-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+        final claimRef = claim?.claimReference ??
+            'TB-CCR-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
 
         await showDialog(
           context: context,
@@ -1025,12 +1032,12 @@ class _ManageMembershipScreenState
             ),
             title: Row(
               children: [
-                const Icon(Icons.check_circle_rounded,
+                const Icon(Icons.verified_outlined,
                     color: Color(0xFFD4AF37), size: 24),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Refund Processed',
+                    'Statutory Claim Lodged',
                     style: GoogleFonts.playfairDisplay(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
@@ -1045,10 +1052,10 @@ class _ManageMembershipScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Your statutory 14-day cancellation has been completed and your membership has ended.',
+                  'Your cancellation has been processed under the UK Consumer Contracts Regulations 2013. Your membership has ended and your account is now on the free Lite tier.',
                   style: GoogleFonts.poppins(
                     color: Colors.white70,
-                    fontSize: 13,
+                    fontSize: 12.5,
                     height: 1.4,
                   ),
                 ),
@@ -1065,7 +1072,7 @@ class _ManageMembershipScreenState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'REFUND REFERENCE:',
+                        'STATUTORY CLAIM REFERENCE:',
                         style: GoogleFonts.poppins(
                           color: Colors.white38,
                           fontSize: 10,
@@ -1073,32 +1080,34 @@ class _ManageMembershipScreenState
                           letterSpacing: 0.5,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 4),
                       SelectableText(
-                        refundRef,
+                        claimRef,
                         style: GoogleFonts.poppins(
                           color: const Color(0xFFD4AF37),
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       Text(
-                        'Funds will credit back to your original payment card within 5–10 business days.',
+                        'STATUS: Pending Accounts Reconciliation',
+                        style: GoogleFonts.poppins(
+                          color: const Color(0xFFE8C55A),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Our finance department verifies the original payment transaction attribution and issues reimbursement back to your payment card within 14 days.',
                         style: GoogleFonts.poppins(
                           color: Colors.white60,
                           fontSize: 11,
+                          height: 1.35,
                         ),
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Your account has transitioned to the free Lite tier.',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white54,
-                    fontSize: 12,
                   ),
                 ),
               ],
