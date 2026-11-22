@@ -103,12 +103,14 @@ class EnvConfig {
 
   static String get googleWebClientId {
     const compileTime = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
-    if (compileTime.isNotEmpty) return compileTime;
+    if (compileTime.isNotEmpty && compileTime.contains('.apps.googleusercontent.com')) {
+      return compileTime;
+    }
     final envVal = _resolve('GOOGLE_WEB_CLIENT_ID');
     if (envVal.contains('.apps.googleusercontent.com')) {
       return envVal;
     }
-    return '887005202939-17lt5hs4rae4i8rrslc86i70velaqich.apps.googleusercontent.com';
+    return '593841551014-d6cpvro4css86o106sf00aabms0ocp0t.apps.googleusercontent.com';
   }
 
   static String get googleIosClientId {
@@ -128,8 +130,8 @@ class EnvConfig {
   }
 
   // ── App Version & Store Metadata ───────────────────────────────────────────
-  static const String appVersion = '2.0.1';
-  static const String buildNumber = '113';
+  static const String appVersion = '2.0.2';
+  static const String buildNumber = '121';
   static const String iosAppId = '6823727724';
   static const String androidPackageName = 'com.tigerbay.tigerbay_app';
   static const String iosBundleId = 'com.tigerbay.tigerbayApp';

@@ -22,6 +22,7 @@ class UserProfile {
   final int stripsBalance;
   final String? memberCode;
   final List<String> diningPreferences;
+  final DateTime? membershipStartedAt;
   final DateTime? membershipExpiresAt;
   final DateTime? updatedAt;
 
@@ -41,6 +42,7 @@ class UserProfile {
     this.stripsBalance = 0,
     this.memberCode,
     this.diningPreferences = const [],
+    this.membershipStartedAt,
     this.membershipExpiresAt,
     this.updatedAt,
   });
@@ -85,14 +87,17 @@ class UserProfile {
   /// When true, account enters a restricted state showing only the refund status.
   bool get isRefundPending => membershipStatus == 'refund_pending';
 
+  /// Resolved subscription start date (explicit DB timestamp or 30 days before expiration).
+  DateTime? get subscriptionStartDate =>
+      membershipStartedAt ??
+      membershipExpiresAt?.subtract(const Duration(days: 30));
+
   /// Whether the user is within the UK 14-day statutory cooling-off window.
   bool get isWithinCoolingOffPeriod {
     if (!isMembershipActive) return false;
-    if (membershipExpiresAt != null) {
-      final approxStartDate =
-          membershipExpiresAt!.subtract(const Duration(days: 30));
-      final daysSinceActivation =
-          DateTime.now().difference(approxStartDate).inDays;
+    final start = subscriptionStartDate;
+    if (start != null) {
+      final daysSinceActivation = DateTime.now().difference(start).inDays;
       return daysSinceActivation <= 14;
     }
     return false;
@@ -100,20 +105,18 @@ class UserProfile {
 
   /// Number of days remaining in the 14-day cooling-off window.
   int get coolingOffDaysRemaining {
-    if (membershipExpiresAt == null) return 0;
-    final approxStartDate =
-        membershipExpiresAt!.subtract(const Duration(days: 30));
-    final daysElapsed = DateTime.now().difference(approxStartDate).inDays;
+    final start = subscriptionStartDate;
+    if (start == null) return 0;
+    final daysElapsed = DateTime.now().difference(start).inDays;
     final remaining = 14 - daysElapsed;
     return remaining.clamp(0, 14);
   }
 
   /// The exact date when the 14-day statutory cooling-off window ends.
   DateTime? get coolingOffEndDate {
-    if (membershipExpiresAt == null) return null;
-    final approxStartDate =
-        membershipExpiresAt!.subtract(const Duration(days: 30));
-    return approxStartDate.add(const Duration(days: 14));
+    final start = subscriptionStartDate;
+    if (start == null) return null;
+    return start.add(const Duration(days: 14));
   }
 
   /// Returns the 6-digit member ID. Uses the database `member_code` if present,
@@ -199,6 +202,9 @@ class UserProfile {
       stripsBalance: _safeInt(map['strips_balance']) ?? 0,
       memberCode: map['member_code']?.toString(),
       diningPreferences: diningPrefs,
+      membershipStartedAt: map['membership_started_at'] != null
+          ? DateTime.tryParse(map['membership_started_at'].toString())
+          : null,
       membershipExpiresAt: map['membership_expires_at'] != null
           ? DateTime.tryParse(map['membership_expires_at'].toString())
           : null,
@@ -224,6 +230,8 @@ class UserProfile {
         'strips_balance': stripsBalance,
         if (memberCode != null) 'member_code': memberCode,
         if (diningPreferences.isNotEmpty) 'dining_preferences': diningPreferences,
+        if (membershipStartedAt != null)
+          'membership_started_at': membershipStartedAt?.toIso8601String(),
         'membership_expires_at': membershipExpiresAt?.toIso8601String(),
         'updated_at': updatedAt?.toIso8601String(),
       };
@@ -243,6 +251,7 @@ class UserProfile {
     int? stripsBalance,
     String? memberCode,
     List<String>? diningPreferences,
+    DateTime? membershipStartedAt,
     DateTime? membershipExpiresAt,
   }) {
     return UserProfile(
@@ -262,6 +271,7 @@ class UserProfile {
       stripsBalance: stripsBalance ?? this.stripsBalance,
       memberCode: memberCode ?? this.memberCode,
       diningPreferences: diningPreferences ?? this.diningPreferences,
+      membershipStartedAt: membershipStartedAt ?? this.membershipStartedAt,
       membershipExpiresAt: membershipExpiresAt ?? this.membershipExpiresAt,
       updatedAt: updatedAt,
     );

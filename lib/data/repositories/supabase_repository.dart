@@ -58,17 +58,30 @@ class SupabaseRepository {
     required int tierId,
     required String status,
   }) async {
+    final now = DateTime.now();
     try {
       await _client.from('profiles').update({
         'membership_tier_id': tierId,
         'membership_status': status,
+        'membership_started_at': now.toIso8601String(),
         'membership_expires_at':
-            DateTime.now().add(const Duration(days: 30)).toIso8601String(),
-        'updated_at': DateTime.now().toIso8601String(),
+            now.add(const Duration(days: 30)).toIso8601String(),
+        'updated_at': now.toIso8601String(),
       }).eq('id', userId);
     } catch (e) {
-      debugPrint('❌ updateMembershipStatus error: $e');
-      rethrow;
+      // Graceful fallback in case membership_started_at column has not been run in SQL Editor yet
+      try {
+        await _client.from('profiles').update({
+          'membership_tier_id': tierId,
+          'membership_status': status,
+          'membership_expires_at':
+              now.add(const Duration(days: 30)).toIso8601String(),
+          'updated_at': now.toIso8601String(),
+        }).eq('id', userId);
+      } catch (innerErr) {
+        debugPrint('❌ updateMembershipStatus error: $innerErr');
+        rethrow;
+      }
     }
   }
 
@@ -168,6 +181,34 @@ class SupabaseRepository {
       final now = DateTime.now();
       final claimRef =
           'TB-CCR-${now.year}-${now.millisecondsSinceEpoch.toString().substring(7)}';
+
+      // ── STEP 0: Statutory cooling-off eligibility guard (UK CCR 2013 <= 14 days)
+      final profileRow = await _client
+          .from('profiles')
+          .select('membership_started_at, membership_expires_at, membership_status')
+          .eq('id', userId)
+          .maybeSingle();
+
+      if (profileRow != null) {
+        DateTime? startDate;
+        if (profileRow['membership_started_at'] != null) {
+          startDate =
+              DateTime.tryParse(profileRow['membership_started_at'].toString());
+        } else if (profileRow['membership_expires_at'] != null) {
+          final exp = DateTime.tryParse(
+              profileRow['membership_expires_at'].toString());
+          if (exp != null) startDate = exp.subtract(const Duration(days: 30));
+        }
+
+        if (startDate != null) {
+          final daysElapsed = now.difference(startDate).inDays;
+          if (daysElapsed > 14) {
+            throw const AuthException(
+              'The statutory 14-day cooling-off period has expired for this membership. Please use standard cancellation instead.',
+            );
+          }
+        }
+      }
 
       // ── STEP 1: Revoke active membership and set restricted refund_pending status
       await _client.from('profiles').update({
