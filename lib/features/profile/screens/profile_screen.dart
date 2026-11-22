@@ -306,7 +306,7 @@ class ProfileScreen extends ConsumerWidget {
 
   String _membershipLabel(profile) {
     if (profile == null) return 'No membership';
-    if (profile.isCancelScheduled == true) return 'Cancellation scheduled';
+    if (profile.membershipStatus == 'cancelled') return 'Membership cancelled';
     final status = profile.membershipStatus;
     if (status == 'active') return 'Active member';
     if (status == 'expired') return 'Membership expired';
@@ -314,7 +314,7 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   Color _membershipColor(profile) {
-    if (profile?.isCancelScheduled == true) return const Color(0xFFE8C55A);
+    if (profile?.membershipStatus == 'cancelled') return const Color(0xFFE8C55A);
     if (profile?.membershipStatus == 'active') return AppColors.success;
     if (profile?.membershipStatus == 'expired') return AppColors.warning;
     return AppColors.textSecondary;

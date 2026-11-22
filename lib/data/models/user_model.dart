@@ -46,13 +46,9 @@ class UserProfile {
   });
 
   /// Whether this user has an active paid membership and can access the app.
-  /// For normal cancellations, benefits remain fully active until `membershipExpiresAt`.
+  /// Cancellation is always immediate — there is no 'cancelling' scheduled state.
   bool get isMembershipActive {
-    if (membershipStatus != 'active' &&
-        membershipStatus != 'cancelling' &&
-        !membershipCancelAtPeriodEnd) {
-      return false;
-    }
+    if (membershipStatus != 'active') return false;
     if (membershipTierId == null || membershipTierId == 0) return false;
     if (membershipExpiresAt != null &&
         DateTime.now().isAfter(membershipExpiresAt!)) {
@@ -73,9 +69,8 @@ class UserProfile {
     return false;
   }
 
-  /// Whether cancellation is scheduled for the end of the current paid billing cycle.
-  bool get isCancelScheduled =>
-      membershipCancelAtPeriodEnd || membershipStatus == 'cancelling';
+  /// Always false — cancellations are immediate, not scheduled.
+  bool get isCancelScheduled => false;
 
   /// Whether the user is within the UK 14-day statutory cooling-off window.
   bool get isWithinCoolingOffPeriod {
@@ -88,6 +83,24 @@ class UserProfile {
       return daysSinceActivation <= 14;
     }
     return false;
+  }
+
+  /// Number of days remaining in the 14-day cooling-off window.
+  int get coolingOffDaysRemaining {
+    if (membershipExpiresAt == null) return 0;
+    final approxStartDate =
+        membershipExpiresAt!.subtract(const Duration(days: 30));
+    final daysElapsed = DateTime.now().difference(approxStartDate).inDays;
+    final remaining = 14 - daysElapsed;
+    return remaining.clamp(0, 14);
+  }
+
+  /// The exact date when the 14-day statutory cooling-off window ends.
+  DateTime? get coolingOffEndDate {
+    if (membershipExpiresAt == null) return null;
+    final approxStartDate =
+        membershipExpiresAt!.subtract(const Duration(days: 30));
+    return approxStartDate.add(const Duration(days: 14));
   }
 
   /// Returns the 6-digit member ID. Uses the database `member_code` if present,

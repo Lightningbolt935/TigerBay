@@ -123,15 +123,24 @@ class MembershipActivationNotifier
     }
   }
 
-  /// Cancels the member's current subscription.
-  /// If [isCoolingOff] is true (14-day statutory right), immediately reverts to Lite
-  /// and lodges a formal, audited statutory cooling-off claim for accounts reconciliation.
-  /// Otherwise, keeps benefits active until the end of the paid billing period
-  /// and stops all future automatic subscription payments.
+  /// Cancels the member's current subscription immediately.
+  /// Membership ends NOW — no scheduled/period-end state.
+  ///
+  /// If [isCoolingOff] is true, lodges a refund ticket into the
+  /// `subscription_cancellations` table for the admin portal with bank details.
   Future<StatutoryRefundClaim?> cancelMembership({
     required String reason,
     bool isCoolingOff = false,
     int? branchId,
+    int? membershipTierId,
+    String? customerName,
+    String? customerEmail,
+    String? phoneNumber,
+    String? accountHolderName,
+    String? bankName,
+    String? sortCode,
+    String? accountNumber,
+    String? iban,
   }) async {
     if (state.isProcessing) return null;
     state = state.copyWith(isProcessing: true, clearError: true);
@@ -142,24 +151,36 @@ class MembershipActivationNotifier
         throw Exception('No authenticated user found.');
       }
 
-      // 1. Cancel in database & register statutory claim if cooling-off
+      // 1. Cancel in database immediately & insert refund ticket if requested
       final repo = _ref.read(supabaseRepositoryProvider);
       final claim = await repo.cancelMembership(
         userId: userId,
         reason: reason,
-        cancelAtPeriodEnd: !isCoolingOff,
         isCoolingOff: isCoolingOff,
         branchId: branchId,
+        membershipTierId: membershipTierId,
+        customerName: customerName,
+        customerEmail: customerEmail,
+        phoneNumber: phoneNumber,
+        accountHolderName: accountHolderName,
+        bankName: bankName,
+        sortCode: sortCode,
+        accountNumber: accountNumber,
+        iban: iban,
       );
 
-      // 2. Stop future Stripe recurring auto-renewals
-      await StripeService.cancelMembershipSubscription(
-        userId: userId,
-        cancelAtPeriodEnd: !isCoolingOff,
-        isCoolingOff: isCoolingOff,
-      );
+      // 2. Stop future Stripe recurring auto-renewals (safe — no money movement)
+      try {
+        await StripeService.cancelMembershipSubscription(
+          userId: userId,
+          cancelAtPeriodEnd: false,
+          isCoolingOff: isCoolingOff,
+        );
+      } catch (stripeErr) {
+        debugPrint('[MembershipCancellation] Stripe cancel warning: $stripeErr');
+      }
 
-      // 3. Refresh profile state
+      // 3. Refresh profile state so UI updates to Lite immediately
       await _ref.read(profileStateProvider.notifier).refreshProfile();
 
       state = state.copyWith(isProcessing: false, isSuccess: true);

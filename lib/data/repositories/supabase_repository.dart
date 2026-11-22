@@ -71,65 +71,123 @@ class SupabaseRepository {
     }
   }
 
-  /// Cancels a customer's membership self-service in the app.
-  /// If [cancelAtPeriodEnd] is true (normal cancellation), status becomes 'cancelling'
-  /// and membership benefits remain fully active until `membership_expires_at`.
-  /// No further payments are taken, and the account transitions automatically to Lite.
+  /// Cancels a customer's membership immediately.
   ///
-  /// If [isCoolingOff] is true (UK statutory 14-day cooling-off right):
-  /// - Instantly ends paid membership privileges and reverts profile to free Lite tier.
-  /// - Registers a formal, audited statutory cooling-off refund claim ticket under
-  ///   the UK Consumer Contracts Regulations 2013 (CCR).
-  /// - Logs full audit trail in `membership_cancellations` with branch attribution
-  ///   and payment intent for accounts reconciliation and payout.
-  /// - Sends in-app official receipt notification with claim reference.
+  /// Cancellation is ALWAYS immediate — membership_status → 'cancelled',
+  /// membership_tier_id → null (Lite), membership_expires_at → now.
+  /// No money is moved autonomously; Stripe recurring billing is stopped
+  /// via the cancel-subscription Edge Function.
+  ///
+  /// If [isCoolingOff] is true (UK statutory 14-day CCR right):
+  /// - Inserts a formal refund ticket into `subscription_cancellations`
+  ///   for the Admin Portal with the customer's bank details.
+  /// - Admin reviews and processes the reimbursement via BACS/Faster Payments/Stripe.
+  /// - Notifies admin via `enquiries` table (bookings@tigerbayshisha.co.uk).
+  /// - In-app notification with claim reference sent to member.
   Future<StatutoryRefundClaim?> cancelMembership({
     required String userId,
     required String reason,
-    bool cancelAtPeriodEnd = true,
     bool isCoolingOff = false,
     int? branchId,
+    int? membershipTierId,
+    String? customerName,
+    String? customerEmail,
+    String? phoneNumber,
+    String? accountHolderName,
+    String? bankName,
+    String? sortCode,
+    String? accountNumber,
+    String? iban,
   }) async {
     try {
       final now = DateTime.now();
-      final updates = <String, dynamic>{
+
+      // ── STEP 1: Immediately cancel membership in profiles ─────────────────
+      await _client.from('profiles').update({
+        'membership_status': 'cancelled',
+        'membership_tier_id': null,
+        'membership_expires_at': now.toIso8601String(),
         'updated_at': now.toIso8601String(),
-      };
+      }).eq('id', userId);
 
       StatutoryRefundClaim? claim;
+      String? claimRef;
 
       if (isCoolingOff) {
-        // Generate an audited, enterprise-grade statutory claim reference
-        final claimRef =
+        claimRef =
             'TB-CCR-${now.year}-${now.millisecondsSinceEpoch.toString().substring(7)}';
 
-        updates['membership_status'] = 'cancelled';
-        updates['membership_tier_id'] = null; // Reverts immediately to free Lite tier
-        updates['membership_expires_at'] = now.toIso8601String();
-
-        // 1. Audit statutory claim in database
+        // ── STEP 2: Insert into subscription_cancellations for Admin Portal ───
         try {
-          await _client.from('membership_cancellations').insert({
+          await _client.from('subscription_cancellations').insert({
             'user_id': userId,
+            'customer_name': customerName ?? 'TigerBay Member',
+            'customer_email': customerEmail,
+            'phone_number': phoneNumber,
+            'membership_tier_id': membershipTierId,
+            'account_holder_name': (accountHolderName != null &&
+                    accountHolderName.trim().isNotEmpty)
+                ? accountHolderName.trim()
+                : (customerName ?? 'Member'),
+            'bank_name': bankName?.trim(),
+            'sort_code': (sortCode != null && sortCode.trim().isNotEmpty)
+                ? sortCode.trim()
+                : 'N/A',
+            'account_number': (accountNumber != null &&
+                    accountNumber.trim().isNotEmpty)
+                ? accountNumber.trim()
+                : 'N/A',
+            'iban': iban?.trim(),
             'reason': reason,
-            'is_cooling_off': true,
-            'refund_requested': true,
-            'refund_status': 'pending_verification',
-            'refund_reference': claimRef,
-            'branch_id': branchId,
-            'cancelled_at': now.toIso8601String(),
+            'status': 'pending',
+            'created_at': now.toIso8601String(),
           });
-        } catch (logErr) {
-          debugPrint('[SupabaseRepository] membership_cancellations insert: $logErr');
+        } catch (subErr) {
+          debugPrint(
+              '[SupabaseRepository] subscription_cancellations insert error: $subErr');
         }
 
-        // 2. Add formal in-app statutory confirmation receipt
+        // ── STEP 3: Notify admin via enquiries table ──────────────────────
+        try {
+          await _client.from('enquiries').insert({
+            'branch_id': branchId,
+            'customer_name': customerName ?? 'TigerBay Member',
+            'customer_email': customerEmail ?? '',
+            'customer_phone': phoneNumber,
+            'subject': '⚠️ STATUTORY REFUND REQUEST — $claimRef',
+            'message':
+                'A member has exercised their UK statutory 14-day cooling-off right '
+                'under Consumer Contracts Regulations 2013.\n\n'
+                'CLAIM REFERENCE: $claimRef\n'
+                'USER ID: $userId\n'
+                'CUSTOMER NAME: ${customerName ?? 'Unknown'}\n'
+                'CUSTOMER EMAIL: ${customerEmail ?? 'Unknown'}\n'
+                'PHONE NUMBER: ${phoneNumber ?? 'Unknown'}\n'
+                'ACCOUNT HOLDER: ${accountHolderName ?? customerName ?? 'N/A'}\n'
+                'BANK NAME: ${bankName ?? 'N/A'}\n'
+                'SORT CODE: ${sortCode ?? 'N/A'}\n'
+                'ACCOUNT NUMBER: ${accountNumber ?? 'N/A'}\n'
+                'REASON: $reason\n\n'
+                'Ticket registered in subscription_cancellations table. '
+                'Please process reimbursement in admin portal.',
+            'recipient_email': 'bookings@tigerbayshisha.co.uk',
+            'status': 'pending',
+            'created_at': now.toIso8601String(),
+          });
+        } catch (enquiryErr) {
+          debugPrint(
+              '[SupabaseRepository] enquiries admin notification: $enquiryErr');
+        }
+
+        // ── STEP 4: In-app notification to customer ───────────────────────
         try {
           await _client.from('notifications').insert({
             'user_id': userId,
-            'title': 'Statutory Refund Claim Lodged',
+            'title': 'Refund Request Submitted',
             'body':
-                'Your statutory 14-day cancellation claim (Ref: $claimRef) has been lodged under UK Consumer Contracts Regulations. Your account has moved to Lite. Our accounts team will reconcile transaction attribution and credit your card within 14 days.',
+                'Your statutory 14-day cancellation (Ref: $claimRef) has been '
+                'submitted to our admin portal. Our finance team will review and process '
+                'your refund to your bank account within 14 days.',
             'type': 'statutory_refund_claim',
             'created_at': now.toIso8601String(),
           });
@@ -141,34 +199,24 @@ class SupabaseRepository {
           userId: userId,
           branchId: branchId,
           submittedAt: now,
-          status: 'pending_verification',
+          status: 'pending',
         );
       } else {
-        updates['membership_status'] = 'cancelling';
-
-        try {
-          await _client.from('membership_cancellations').insert({
-            'user_id': userId,
-            'reason': reason,
-            'is_cooling_off': false,
-            'refund_requested': false,
-            'cancelled_at': now.toIso8601String(),
-          });
-        } catch (_) {}
-
+        // ── Normal cancellation ───────────────────────────────────────────
         try {
           await _client.from('notifications').insert({
             'user_id': userId,
-            'title': 'Membership Cancellation Confirmed',
+            'title': 'Membership Cancelled',
             'body':
-                'Your cancellation has been confirmed. Your benefits remain active until the end of your billing cycle with zero further charges. You will then automatically move to the free Lite tier.',
+                'Your TigerBay membership has been cancelled immediately. '
+                'You are now on the free Lite tier. '
+                'You can re-subscribe at any time from the Membership section.',
             'type': 'membership_cancellation',
             'created_at': now.toIso8601String(),
           });
         } catch (_) {}
       }
 
-      await _client.from('profiles').update(updates).eq('id', userId);
       return claim;
     } catch (e) {
       debugPrint('❌ cancelMembership error: $e');
