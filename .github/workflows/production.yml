@@ -331,8 +331,12 @@ jobs:
             -workspace ios/Runner.xcworkspace \
             -scheme Runner \
             -configuration Release \
-            -destination 'generic/platform=iOS' \
+            -sdk iphoneos \
             -archivePath $RUNNER_TEMP/TigerBay.xcarchive \
+            FLUTTER_BUILD_NAME=2.0.2 \
+            FLUTTER_BUILD_NUMBER=121 \
+            CURRENT_PROJECT_VERSION=121 \
+            MARKETING_VERSION=2.0.2 \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="Apple Distribution" \
             PROVISIONING_PROFILE_SPECIFIER="TigerBay AppStore" \
