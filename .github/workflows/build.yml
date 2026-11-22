@@ -75,8 +75,10 @@ jobs:
 
       - name: Install Dependencies
         run: |
+          rm -rf ios/Flutter/Generated.xcconfig ios/Flutter/flutter_export_environment.sh ios/Flutter/ephemeral
           flutter config --no-enable-swift-package-manager
           flutter pub get
+          flutter precache --ios
           cd ios
           pod install --repo-update || pod install
           cd ..
