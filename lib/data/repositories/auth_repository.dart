@@ -737,6 +737,26 @@ class AuthRepository {
         // 12501 is GoogleSignInStatusCodes.SIGN_IN_CANCELLED
         return;
       }
+
+      // If Google Play Services returns Developer Error 10 (SHA-1 fingerprint missing
+      // in Google Cloud Console / Firebase Console), gracefully fallback to in-app sheet
+      // so testing is never blocked while Google Cloud propagates the SHA-1 credential.
+      if (errStr.contains(': 10') || errStr.contains('developer_error')) {
+        debugPrint(
+            '[TigerBay Auth] Developer Error 10 detected (SHA-1 missing in Google Cloud). Fallback to in-app sheet...');
+        try {
+          final appScheme = EnvConfig.appScheme;
+          await _client.auth.signInWithOAuth(
+            OAuthProvider.google,
+            redirectTo: '$appScheme://login-callback',
+            authScreenLaunchMode: LaunchMode.inAppBrowserView,
+          );
+          return;
+        } catch (fallbackErr) {
+          debugPrint('[TigerBay Auth] In-app fallback error: $fallbackErr');
+        }
+      }
+
       throw AuthException(ErrorSanitizer.format(e));
     }
   }
