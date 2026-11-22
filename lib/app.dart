@@ -25,6 +25,7 @@ import 'package:tigerbay_app/features/auth/screens/registration_verification_scr
 import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/features/membership/screens/membership_paywall_screen.dart';
 import 'package:tigerbay_app/features/membership/screens/manage_membership_screen.dart';
+import 'package:tigerbay_app/features/membership/screens/refund_status_screen.dart';
 
 // ── 5. Core Application Screens ──────────────────────────────────────────────
 import 'package:tigerbay_app/features/home/screens/home_screen.dart';
@@ -242,6 +243,28 @@ final routerProvider = Provider<GoRouter>((ref) {
         return loc == AppRoutes.splash ? null : AppRoutes.splash;
       }
 
+      // ── Gate 3.5: Restricted Account State (Statutory Refund Review) ─────────
+      // When a member submits a statutory refund claim, access to club features
+      // is immediately revoked and the account enters a strictly restricted state.
+      // They can ONLY view the dedicated refund status screen (or contact support).
+      // All club tabs, deep links, and the membership paywall are inaccessible.
+      if (profile?.isRefundPending == true) {
+        if (loc == AppRoutes.refundStatus || loc == AppRoutes.contactUs) {
+          return null;
+        }
+        debugPrint(
+          '[TigerBay Router] Member in refund_pending state → routing strictly to refund status.',
+        );
+        return AppRoutes.refundStatus;
+      }
+
+      // If user is not in refund_pending state, ensure they cannot browse to refundStatus
+      if (loc == AppRoutes.refundStatus && profile?.isRefundPending != true) {
+        return (isMembershipActive && !isMembershipExpired)
+            ? AppRoutes.home
+            : AppRoutes.membershipPaywall;
+      }
+
       // ── Gate 4: Membership Wall Guard ─────────────────────────────────
       // TigerBay requires an active membership to access club features (/home, /booking, etc.).
       // If the user's membership is inactive or expired:
@@ -376,6 +399,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.manageMembership,
         parentNavigatorKey: rootNavigatorKey,
         builder: (_, __) => const ManageMembershipScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.refundStatus,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, __) => const RefundStatusScreen(),
       ),
 
       // ── Notifications Inbox (full-screen, outside shell) ──────────

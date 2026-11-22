@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:tigerbay_app/core/constants/app_routes.dart';
 import 'package:tigerbay_app/data/models/membership_tier_model.dart';
 import 'package:tigerbay_app/data/models/user_model.dart';
@@ -13,14 +14,11 @@ import 'package:tigerbay_app/features/profile/providers/membership_provider.dart
 import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
-// TigerBay International — Self-Service Manage Membership Screen
+// TigerBay International — Apple-Level Manage Membership Screen
 // ═══════════════════════════════════════════════════════════════════════════
-// Features:
-//  • Immediate cancellation (ends now, no scheduled cancellation state).
-//  • After cancelling, member is immediately on Lite and can re-subscribe.
-//  • 14-day statutory cooling-off refund button ONLY visible within first 14 days.
-//  • Full UK CCR compliance: collects Name, Email/Gmail, Phone, Reason options,
-//    and UK Bank details, then logs directly into `subscription_cancellations`.
+// Follows Apple Human Interface Guidelines and Apple Wallet / Subscriptions
+// standards: progressive disclosure, grouped insets, clear visual hierarchy,
+// and strictly separate Cancellation vs Statutory Refund business flows.
 // ═══════════════════════════════════════════════════════════════════════════
 class ManageMembershipScreen extends ConsumerStatefulWidget {
   const ManageMembershipScreen({super.key});
@@ -33,11 +31,13 @@ class ManageMembershipScreen extends ConsumerStatefulWidget {
 class _ManageMembershipScreenState
     extends ConsumerState<ManageMembershipScreen> {
   bool _isSubmitting = false;
+  bool _isPrivilegesExpanded = false;
 
   static const _bg = Color(0xFF09090B);
   static const _gold = Color(0xFFD4AF37);
   static const _goldLight = Color(0xFFE8C55A);
   static const _card = Color(0xFF141418);
+  static const _cardBorder = Color(0x1FFFFFFF);
 
   @override
   Widget build(BuildContext context) {
@@ -53,14 +53,14 @@ class _ManageMembershipScreenState
             elevation: 0,
             leading: IconButton(
               icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                  color: Colors.white, size: 20),
+                  color: Colors.white, size: 18),
               onPressed: () => context.pop(),
             ),
             title: Text(
               'Manage Membership',
               style: GoogleFonts.playfairDisplay(
                 color: Colors.white,
-                fontSize: 19,
+                fontSize: 18.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -94,7 +94,6 @@ class _ManageMembershipScreenState
     );
   }
 
-  // ── Resolve tier from profile ────────────────────────────────────────────
   MembershipTier? _resolveCurrentTier(
       UserProfile? profile, List<MembershipTier> tiers) {
     if (profile == null || profile.membershipTierId == null) return null;
@@ -105,7 +104,6 @@ class _ManageMembershipScreenState
     }
   }
 
-  // ── Main body ────────────────────────────────────────────────────────────
   Widget _buildBody(
       BuildContext context, UserProfile? profile, MembershipTier? tier) {
     final isActive = profile?.isMembershipActive ?? false;
@@ -116,17 +114,40 @@ class _ManageMembershipScreenState
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
       children: [
-        if (isActive) ...[
-          _buildActiveMembershipCard(profile!, tier),
+        if (isActive && profile != null) ...[
+          // ── 1. Apple Wallet Hero Card ──────────────────────────────────────
+          _buildHeroCard(profile, tier),
+
+          // ── 2. Contextual Scheduled Cancellation Banner ────────────────────
+          if (profile.isCancelScheduled) ...[
+            const SizedBox(height: 16),
+            _buildScheduledCancellationBanner(context, profile),
+          ],
+
           const SizedBox(height: 20),
-          _buildPaymentInfoCard(profile),
-          const SizedBox(height: 20),
-          if (tier != null) _buildBenefitsCard(tier),
-          if (tier != null) const SizedBox(height: 20),
-          _buildCancelSection(context, profile, tier),
-          const SizedBox(height: 20),
-          _buildCoolingOffSection(context, profile, tier),
+
+          // ── 3. Grouped Inset: Subscription & Billing Details ───────────────
+          _buildBillingInset(profile, tier),
+
+          const SizedBox(height: 16),
+
+          // ── 4. Grouped Inset: Progressive Benefits Disclosure ──────────────
+          if (tier != null && tier.benefits.isNotEmpty) ...[
+            _buildPrivilegesAccordion(tier),
+            const SizedBox(height: 16),
+          ],
+
+          // ── 5. Grouped Inset: Subscription Options (Upgrade / Cancel) ──────
+          _buildSubscriptionActionsInset(context, profile, tier),
+
+          const SizedBox(height: 16),
+
+          // ── 6. Grouped Inset: UK Statutory 14-Day Cooling-Off (CCR 2013) ───
+          _buildStatutoryRefundInset(context, profile, tier),
+
           const SizedBox(height: 28),
+
+          // ── 7. Support & Concierge Footer ──────────────────────────────────
           _buildSupportFooter(),
         ] else if (isCancelled) ...[
           _buildCancelledStateCard(profile),
@@ -143,26 +164,34 @@ class _ManageMembershipScreenState
     );
   }
 
-  // ── Active membership card ───────────────────────────────────────────────
-  Widget _buildActiveMembershipCard(UserProfile profile, MembershipTier? tier) {
+  // ── 1. Hero Card (Apple Wallet Aesthetic) ──────────────────────────────────
+  Widget _buildHeroCard(UserProfile profile, MembershipTier? tier) {
+    final isCancelling = profile.isCancelScheduled;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1A1600), Color(0xFF0F0F13)],
+        gradient: LinearGradient(
+          colors: isCancelling
+              ? [const Color(0xFF261904), const Color(0xFF141418)]
+              : [const Color(0xFF201B06), const Color(0xFF0F0F13)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: _gold.withValues(alpha: 0.35),
+          color: isCancelling
+              ? const Color(0xFFF59E0B).withValues(alpha: 0.4)
+              : _gold.withValues(alpha: 0.4),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: _gold.withValues(alpha: 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 6),
+            color: (isCancelling ? const Color(0xFFF59E0B) : _gold)
+                .withValues(alpha: 0.10),
+            blurRadius: 28,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -171,27 +200,34 @@ class _ManageMembershipScreenState
         children: [
           Row(
             children: [
-              const Icon(CupertinoIcons.sparkles, color: _gold, size: 18),
+              Icon(
+                CupertinoIcons.sparkles,
+                color: isCancelling ? const Color(0xFFF59E0B) : _gold,
+                size: 17,
+              ),
               const SizedBox(width: 8),
               Text(
-                'ACTIVE MEMBERSHIP',
+                'TIGERBAY VIP PASS',
                 style: GoogleFonts.poppins(
-                  color: _gold,
-                  fontSize: 10.5,
+                  color: isCancelling ? const Color(0xFFF59E0B) : _gold,
+                  fontSize: 10,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
+                  letterSpacing: 1.3,
                 ),
               ),
               const Spacer(),
-              _statusChip('Active', const Color(0xFF4ADE80)),
+              _statusChip(
+                isCancelling ? 'Cancels at Period End' : 'Active Member',
+                isCancelling ? const Color(0xFFF59E0B) : const Color(0xFF4ADE80),
+              ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
           Text(
             tier?.name ?? 'VIP Member',
             style: GoogleFonts.playfairDisplay(
               color: Colors.white,
-              fontSize: 24,
+              fontSize: 23,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -201,17 +237,27 @@ class _ManageMembershipScreenState
               '${tier.formattedPrice} / month',
               style: GoogleFonts.poppins(
                 color: _goldLight,
-                fontSize: 16,
+                fontSize: 15,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ],
-          const SizedBox(height: 10),
-          Text(
-            'Member: ${profile.formattedMemberCode}',
-            style: GoogleFonts.poppins(
-              color: Colors.white38,
-              fontSize: 12,
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.25),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.white10),
+            ),
+            child: Text(
+              'MEMBER ID: ${profile.formattedMemberCode}',
+              style: GoogleFonts.poppins(
+                color: Colors.white60,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
         ],
@@ -219,177 +265,390 @@ class _ManageMembershipScreenState
     );
   }
 
-  // ── Payment info card ────────────────────────────────────────────────────
-  Widget _buildPaymentInfoCard(UserProfile profile) {
+  // ── 2. Scheduled Cancellation Banner ───────────────────────────────────────
+  Widget _buildScheduledCancellationBanner(
+      BuildContext context, UserProfile profile) {
     final expiresAt = profile.membershipExpiresAt;
-    final nextPayment = expiresAt != null
+    final formattedDate = expiresAt != null
+        ? DateFormat('d MMMM yyyy').format(expiresAt)
+        : 'the end of your billing cycle';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF261904),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.info_outline_rounded,
+                  color: Color(0xFFF59E0B), size: 18),
+              const SizedBox(width: 8),
+              Text(
+                'Cancellation Scheduled',
+                style: GoogleFonts.poppins(
+                  color: const Color(0xFFF59E0B),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Your membership will not renew. You retain full VIP access to all club lounges and benefits until $formattedDate. No further charges will be made.',
+            style: GoogleFonts.poppins(
+              color: Colors.white70,
+              fontSize: 12,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 12),
+          AppleTouchFeedback(
+            pressedScale: 0.98,
+            onTap: () => _handleResumeSubscription(context),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.restore_rounded,
+                      color: Color(0xFFF59E0B), size: 16),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Resume Subscription',
+                    style: GoogleFonts.poppins(
+                      color: const Color(0xFFF59E0B),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── 3. Grouped Inset: Billing & Details ────────────────────────────────────
+  Widget _buildBillingInset(UserProfile profile, MembershipTier? tier) {
+    final expiresAt = profile.membershipExpiresAt;
+    final dateStr = expiresAt != null
         ? DateFormat('d MMMM yyyy').format(expiresAt)
         : 'Unknown';
 
+    final isCancelling = profile.isCancelScheduled;
+
     return Container(
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: _card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'BILLING',
-            style: GoogleFonts.poppins(
-              color: Colors.white38,
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+            child: Text(
+              'SUBSCRIPTION & BILLING',
+              style: GoogleFonts.poppins(
+                color: Colors.white38,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1,
+              ),
             ),
           ),
-          const SizedBox(height: 12),
-          _infoRow('Next payment date:', nextPayment),
-          const SizedBox(height: 8),
-          _infoRow('Billing cycle:', 'Monthly, auto-renews'),
-          const SizedBox(height: 8),
-          _infoRow('Cancellation:', 'Immediate — no notice period'),
+          _appleRow('Plan Tier', tier?.name ?? 'Standard'),
+          const Divider(color: Colors.white10, height: 1, indent: 18),
+          _appleRow('Monthly Rate',
+              tier != null ? '${tier.formattedPrice} / month' : 'Free'),
+          const Divider(color: Colors.white10, height: 1, indent: 18),
+          _appleRow(
+            isCancelling ? 'Access Ends' : 'Next Renewal',
+            dateStr,
+            highlightValue: isCancelling,
+          ),
+          const Divider(color: Colors.white10, height: 1, indent: 18),
+          _appleRow(
+            'Auto-Renew',
+            isCancelling ? 'Off' : 'Active (Monthly)',
+          ),
         ],
       ),
     );
   }
 
-  // ── Benefits card ────────────────────────────────────────────────────────
-  Widget _buildBenefitsCard(MembershipTier tier) {
+  // ── 4. Progressive Disclosure: Privileges Accordion ────────────────────────
+  Widget _buildPrivilegesAccordion(MembershipTier tier) {
     final benefits = tier.benefits;
-    if (benefits.isEmpty) return const SizedBox.shrink();
 
     return Container(
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: _card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _cardBorder),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'YOUR BENEFITS',
-            style: GoogleFonts.poppins(
-              color: Colors.white38,
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1,
+          AppleTouchFeedback(
+            pressedScale: 0.99,
+            onTap: () {
+              setState(() {
+                _isPrivilegesExpanded = !_isPrivilegesExpanded;
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              child: Row(
+                children: [
+                  const Icon(Icons.star_outline_rounded,
+                      color: _gold, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Membership Privileges',
+                          style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          '${benefits.length} perks included with your tier',
+                          style: GoogleFonts.poppins(
+                            color: Colors.white38,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    _isPrivilegesExpanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: Colors.white54,
+                    size: 22,
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 12),
-          ...benefits.map((b) => _benefitBullet(b)),
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 220),
+            crossFadeState: _isPrivilegesExpanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            firstChild: const SizedBox.shrink(),
+            secondChild: Column(
+              children: [
+                const Divider(color: Colors.white10, height: 1),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+                  child: Column(
+                    children: benefits
+                        .map(
+                          (b) => Padding(
+                            padding: const EdgeInsets.only(bottom: 9),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(Icons.check_circle_rounded,
+                                    color: _gold, size: 16),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    b,
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.white70,
+                                      fontSize: 12.5,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  // ── Normal Cancel section ────────────────────────────────────────────────
-  Widget _buildCancelSection(
+  // ── 5. Grouped Inset: Subscription Options (Upgrade / Cancel) ──────────────
+  Widget _buildSubscriptionActionsInset(
     BuildContext context,
     UserProfile profile,
     MembershipTier? tier,
   ) {
+    final isCancelling = profile.isCancelScheduled;
+
     return Container(
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: _card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'CANCEL MEMBERSHIP',
-            style: GoogleFonts.poppins(
-              color: Colors.white38,
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'You can cancel at any time. Cancellation is immediate — your account moves to the free Lite tier right away. You can re-subscribe at any time.',
-            style: GoogleFonts.poppins(
-              color: Colors.white60,
-              fontSize: 12.5,
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: 16),
-          AppleTouchFeedback(
-            pressedScale: 0.97,
-            onTap: () =>
-                _showCancellationBottomSheet(context, profile, tier),
-            child: Container(
-              width: double.infinity,
-              height: 50,
-              decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: Colors.red.withValues(alpha: 0.4),
-                ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+            child: Text(
+              'SUBSCRIPTION OPTIONS',
+              style: GoogleFonts.poppins(
+                color: Colors.white38,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1,
               ),
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.cancel_outlined,
-                        color: Color(0xFFFF6B6B), size: 18),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Cancel Membership',
+            ),
+          ),
+
+          // Option A: Change / Upgrade Plan
+          AppleTouchFeedback(
+            pressedScale: 0.98,
+            onTap: () => context.push(AppRoutes.membershipPaywall),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              child: Row(
+                children: [
+                  const Icon(CupertinoIcons.arrow_up_circle,
+                      color: _gold, size: 19),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Change or Upgrade Plan',
                       style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFFFF6B6B),
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
+                  ),
+                  const Icon(Icons.arrow_forward_ios_rounded,
+                      color: Colors.white24, size: 14),
+                ],
+              ),
+            ),
+          ),
+
+          const Divider(color: Colors.white10, height: 1, indent: 18),
+
+          // Option B: Cancel or Resume
+          if (!isCancelling)
+            AppleTouchFeedback(
+              pressedScale: 0.98,
+              onTap: () => _showCancellationSheet(context, profile, tier),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                child: Row(
+                  children: [
+                    const Icon(Icons.cancel_outlined,
+                        color: Color(0xFFF87171), size: 19),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Cancel Subscription',
+                            style: GoogleFonts.poppins(
+                              color: const Color(0xFFF87171),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          Text(
+                            'Retain access until current period ends',
+                            style: GoogleFonts.poppins(
+                              color: Colors.white38,
+                              fontSize: 10.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward_ios_rounded,
+                        color: Colors.white24, size: 14),
+                  ],
+                ),
+              ),
+            )
+          else
+            AppleTouchFeedback(
+              pressedScale: 0.98,
+              onTap: () => _handleResumeSubscription(context),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                child: Row(
+                  children: [
+                    const Icon(Icons.restore_rounded,
+                        color: Color(0xFF4ADE80), size: 19),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Resume Auto-Renewal',
+                            style: GoogleFonts.poppins(
+                              color: const Color(0xFF4ADE80),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            'Keep your membership active continuously',
+                            style: GoogleFonts.poppins(
+                              color: Colors.white38,
+                              fontSize: 10.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward_ios_rounded,
+                        color: Colors.white24, size: 14),
                   ],
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          AppleTouchFeedback(
-            pressedScale: 0.97,
-            onTap: () => context.push(AppRoutes.membershipPaywall),
-            child: Container(
-              width: double.infinity,
-              height: 46,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.04),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.1),
-                ),
-              ),
-              child: Center(
-                child: Text(
-                  'Change / Upgrade Package',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white60,
-                  ),
-                ),
-              ),
-            ),
-          ),
         ],
       ),
     );
   }
 
-  // ── 14-day statutory cooling-off section ─────────────────────────────────
-  // Note: Refund button is ONLY displayed if `profile.isWithinCoolingOffPeriod` is true!
-  Widget _buildCoolingOffSection(
+  // ── 6. Grouped Inset: UK Statutory 14-Day Cooling-Off (CCR 2013) ───────────
+  Widget _buildStatutoryRefundInset(
     BuildContext context,
     UserProfile profile,
     MembershipTier? tier,
@@ -402,141 +661,76 @@ class _ManageMembershipScreenState
         : 'Unknown';
 
     return Container(
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: _card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.policy_outlined, color: _gold, size: 18),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '14-Day Statutory Cooling-Off Rights',
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+            child: Row(
+              children: [
+                Text(
+                  'STATUTORY RIGHTS (UK CCR 2013)',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontSize: 13.5,
+                    color: Colors.white38,
+                    fontSize: 10,
                     fontWeight: FontWeight.w700,
+                    letterSpacing: 1,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Under UK Consumer Contracts Regulations 2013, you have the legal right to cancel within 14 days of purchase and request a reimbursement to your bank account.',
-            style: GoogleFonts.poppins(
-              color: Colors.white60,
-              fontSize: 12,
-              height: 1.45,
+                const Spacer(),
+                if (isEligible)
+                  _statusChip(
+                    '$daysRemaining day${daysRemaining == 1 ? '' : 's'} left',
+                    _gold,
+                  ),
+              ],
             ),
           ),
-          const SizedBox(height: 14),
-
-          // ── ONLY SHOW REFUND BUTTON IF WITHIN 14 DAYS ──
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
+            child: Text(
+              isEligible
+                  ? 'Under the UK Consumer Contracts Regulations 2013, you have a statutory right to cancel within 14 days of purchase and request a reimbursement to your bank account. Submitting a refund claim revokes membership access immediately while our accounts team processes your payment.'
+                  : 'Your initial 14-day statutory cooling-off window ended on $formattedEndDate. Standard subscription cancellation is available at any time above.',
+              style: GoogleFonts.poppins(
+                color: Colors.white60,
+                fontSize: 11.5,
+                height: 1.45,
+              ),
+            ),
+          ),
           if (isEligible) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1C2A1E),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                    color: const Color(0xFF4ADE80).withValues(alpha: 0.3)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.check_circle_outline_rounded,
-                      color: Color(0xFF4ADE80), size: 18),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Cooling-Off Window Active',
-                          style: GoogleFonts.poppins(
-                            color: const Color(0xFF4ADE80),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          '$daysRemaining day${daysRemaining == 1 ? '' : 's'} remaining (ends $formattedEndDate).',
-                          style: GoogleFonts.poppins(
-                            color: Colors.white70,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
+            const Divider(color: Colors.white10, height: 1),
             AppleTouchFeedback(
-              pressedScale: 0.97,
-              onTap: () =>
-                  _showCoolingOffBottomSheet(context, profile, tier),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                decoration: BoxDecoration(
-                  color: _gold.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _gold.withValues(alpha: 0.5)),
-                ),
-                child: Center(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.account_balance_outlined,
-                          color: _gold, size: 18),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Request 14-Day Statutory Refund',
+              pressedScale: 0.98,
+              onTap: () => _showStatutoryRefundSheet(context, profile, tier),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                child: Row(
+                  children: [
+                    const Icon(Icons.account_balance_outlined,
+                        color: _gold, size: 19),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Request Statutory 14-Day Refund',
                         style: GoogleFonts.poppins(
+                          color: _gold,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: _gold,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ] else ...[
-            // ── EXPIRED 14-DAY WINDOW: BUTTON HIDDEN ──
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.03),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white10),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.lock_clock_outlined,
-                      color: Colors.white38, size: 18),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Your initial 14-day statutory cooling-off window ended on $formattedEndDate. Standard monthly cancellation is available above at any time.',
-                      style: GoogleFonts.poppins(
-                        color: Colors.white54,
-                        fontSize: 11.5,
-                        height: 1.4,
-                      ),
                     ),
-                  ),
-                ],
+                    const Icon(Icons.arrow_forward_ios_rounded,
+                        color: Colors.white24, size: 14),
+                  ],
+                ),
               ),
             ),
           ],
@@ -545,7 +739,7 @@ class _ManageMembershipScreenState
     );
   }
 
-  // ── Cancelled state card ─────────────────────────────────────────────────
+  // ── Cancelled / Lite state card ────────────────────────────────────────────
   Widget _buildCancelledStateCard(UserProfile? profile) {
     return Container(
       width: double.infinity,
@@ -553,19 +747,19 @@ class _ManageMembershipScreenState
       decoration: BoxDecoration(
         color: _card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: _cardBorder),
       ),
       child: Column(
         children: [
           Container(
-            width: 60,
-            height: 60,
+            width: 58,
+            height: 58,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
+              color: Colors.white.withValues(alpha: 0.05),
               shape: BoxShape.circle,
             ),
             child: const Icon(CupertinoIcons.sparkles,
-                color: Colors.white38, size: 28),
+                color: Colors.white38, size: 26),
           ),
           const SizedBox(height: 16),
           Text(
@@ -579,12 +773,12 @@ class _ManageMembershipScreenState
           const SizedBox(height: 8),
           Text(
             profile?.membershipStatus == 'cancelled'
-                ? 'Your membership has been cancelled.\nUpgrade any time to unlock VIP benefits.'
-                : 'You\'re currently on the free Lite tier.\nJoin a VIP membership to unlock exclusive benefits.',
+                ? 'Your previous membership has concluded.\nRejoin anytime to unlock VIP lounges and privileges.'
+                : 'You are currently on the free Lite tier.\nUpgrade anytime to enjoy VIP access at TigerBay.',
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               color: Colors.white54,
-              fontSize: 13,
+              fontSize: 12.5,
               height: 1.5,
             ),
           ),
@@ -600,12 +794,11 @@ class _ManageMembershipScreenState
       decoration: BoxDecoration(
         color: _card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: _cardBorder),
       ),
       child: Column(
         children: [
-          const Icon(CupertinoIcons.sparkles,
-              color: Colors.white38, size: 36),
+          const Icon(CupertinoIcons.sparkles, color: Colors.white38, size: 34),
           const SizedBox(height: 14),
           Text(
             'No Active Membership',
@@ -617,11 +810,11 @@ class _ManageMembershipScreenState
           ),
           const SizedBox(height: 8),
           Text(
-            'Join a VIP membership to unlock exclusive\nbenefits and rewards at TigerBay.',
+            'Join TigerBay VIP to enjoy exclusive\nlounge access, reservations, and rewards.',
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               color: Colors.white54,
-              fontSize: 13,
+              fontSize: 12.5,
               height: 1.5,
             ),
           ),
@@ -630,14 +823,13 @@ class _ManageMembershipScreenState
     );
   }
 
-  // ── Get a membership button (shown after cancel or on Lite) ───────────────
   Widget _buildGetMembershipButton(BuildContext context) {
     return AppleTouchFeedback(
       pressedScale: 0.97,
       onTap: () => context.push(AppRoutes.membershipPaywall),
       child: Container(
         width: double.infinity,
-        height: 54,
+        height: 52,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             colors: [Color(0xFFE8C55A), _gold, Color(0xFFB38F26)],
@@ -661,7 +853,7 @@ class _ManageMembershipScreenState
               Text(
                 'Get a Membership',
                 style: GoogleFonts.poppins(
-                  fontSize: 15,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w700,
                   color: const Color(0xFF0F0F13),
                 ),
@@ -673,25 +865,30 @@ class _ManageMembershipScreenState
     );
   }
 
-  // ── Support footer ────────────────────────────────────────────────────────
   Widget _buildSupportFooter() {
     return Center(
       child: Column(
         children: [
           Text(
-            'Questions about billing or your membership?',
+            'TigerBay Concierge & Inquiries',
             style: GoogleFonts.poppins(
-              fontSize: 12,
+              fontSize: 11.5,
               color: Colors.white38,
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            'Contact us at bookings@tigerbayshisha.co.uk',
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: _gold,
+          GestureDetector(
+            onTap: () async {
+              final uri = Uri.parse('mailto:bookings@tigerbayshisha.co.uk');
+              if (await canLaunchUrl(uri)) launchUrl(uri);
+            },
+            child: Text(
+              'bookings@tigerbayshisha.co.uk',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: _gold,
+              ),
             ),
           ),
         ],
@@ -699,8 +896,8 @@ class _ManageMembershipScreenState
     );
   }
 
-  // ── Normal cancellation bottom sheet ─────────────────────────────────────
-  void _showCancellationBottomSheet(
+  // ── Bottom Sheet A: Cancel Subscription (Period-End) ───────────────────────
+  void _showCancellationSheet(
     BuildContext context,
     UserProfile profile,
     MembershipTier? tier,
@@ -715,6 +912,11 @@ class _ManageMembershipScreenState
       'Other reason',
     ];
 
+    final expiresAt = profile.membershipExpiresAt;
+    final dateStr = expiresAt != null
+        ? DateFormat('d MMMM yyyy').format(expiresAt)
+        : 'the end of your billing cycle';
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -725,11 +927,11 @@ class _ManageMembershipScreenState
             padding: EdgeInsets.only(
               left: 24,
               right: 24,
-              top: 24,
+              top: 20,
               bottom: MediaQuery.of(ctx).viewInsets.bottom + 32,
             ),
             decoration: const BoxDecoration(
-              color: Color(0xFF111114),
+              color: Color(0xFF141418),
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             ),
             child: Column(
@@ -746,72 +948,68 @@ class _ManageMembershipScreenState
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
                 Text(
-                  'Cancel Membership',
+                  'Cancel Subscription',
                   style: GoogleFonts.playfairDisplay(
                     color: Colors.white,
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 8),
-
-                // Warning box
+                const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.08),
+                    color: Colors.white.withValues(alpha: 0.04),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                        color: Colors.red.withValues(alpha: 0.3)),
+                    border: Border.all(color: Colors.white12),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.info_outline,
-                          color: Color(0xFFFF6B6B), size: 18),
+                      const Icon(Icons.calendar_today_rounded,
+                          color: _gold, size: 18),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Your membership will end immediately and your account will move to the free Lite tier. You can re-subscribe at any time.',
+                          'You will retain full VIP access until $dateStr. Your subscription will not renew, and no further payments will be taken.',
                           style: GoogleFonts.poppins(
                             color: Colors.white70,
-                            fontSize: 12.5,
-                            height: 1.4,
+                            fontSize: 12,
+                            height: 1.45,
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
-
+                const SizedBox(height: 18),
                 Text(
-                  'Reason for cancelling',
+                  'Reason for cancelling:',
                   style: GoogleFonts.poppins(
                     color: Colors.white70,
-                    fontSize: 13,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 ...reasons.map((r) {
                   final isSelected = selectedReason == r;
                   return InkWell(
                     onTap: () => setSheetState(() => selectedReason = r),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(vertical: 7),
                       child: Row(
                         children: [
                           Icon(
                             isSelected
                                 ? Icons.radio_button_checked
                                 : Icons.radio_button_off,
-                            color: isSelected ? _gold : Colors.white38,
-                            size: 20,
+                            color: isSelected ? _gold : Colors.white30,
+                            size: 18,
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               r,
@@ -819,7 +1017,7 @@ class _ManageMembershipScreenState
                                 color: isSelected
                                     ? Colors.white
                                     : Colors.white70,
-                                fontSize: 13,
+                                fontSize: 12.5,
                               ),
                             ),
                           ),
@@ -828,7 +1026,7 @@ class _ManageMembershipScreenState
                     ),
                   );
                 }),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
                 Row(
                   children: [
                     Expanded(
@@ -839,14 +1037,14 @@ class _ManageMembershipScreenState
                               color: Colors.white.withValues(alpha: 0.2)),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12)),
-                          padding:
-                              const EdgeInsets.symmetric(vertical: 14),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
                         ),
                         child: Text(
                           'Keep Membership',
                           style: GoogleFonts.poppins(
                             color: Colors.white70,
                             fontWeight: FontWeight.w600,
+                            fontSize: 13,
                           ),
                         ),
                       ),
@@ -856,9 +1054,8 @@ class _ManageMembershipScreenState
                       child: ElevatedButton(
                         onPressed: () {
                           Navigator.of(sheetCtx).pop();
-                          _processCancellation(
+                          _processPeriodEndCancellation(
                             reason: selectedReason,
-                            isCoolingOff: false,
                             profile: profile,
                           );
                         },
@@ -867,14 +1064,14 @@ class _ManageMembershipScreenState
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12)),
-                          padding:
-                              const EdgeInsets.symmetric(vertical: 14),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
                           elevation: 0,
                         ),
                         child: Text(
-                          'Cancel Now',
+                          'Confirm Cancel',
                           style: GoogleFonts.poppins(
                             fontWeight: FontWeight.w700,
+                            fontSize: 13,
                           ),
                         ),
                       ),
@@ -889,19 +1086,15 @@ class _ManageMembershipScreenState
     );
   }
 
-  // ── Cooling-off refund bottom sheet with full details ─────────────────────
-  // Collects: Name, Gmail/Email, Phone number, Reason options, Bank details
-  void _showCoolingOffBottomSheet(
+  // ── Bottom Sheet B: Request Statutory Refund (14-Day CCR) ───────────────────
+  void _showStatutoryRefundSheet(
     BuildContext context,
     UserProfile profile,
     MembershipTier? tier,
   ) {
-    final nameController =
-        TextEditingController(text: profile.fullName ?? '');
-    final emailController =
-        TextEditingController(text: profile.email ?? '');
-    final phoneController =
-        TextEditingController(text: profile.phone ?? '');
+    final nameController = TextEditingController(text: profile.fullName ?? '');
+    final emailController = TextEditingController(text: profile.email ?? '');
+    final phoneController = TextEditingController(text: profile.phone ?? '');
     final bankNameController = TextEditingController();
     final sortCodeController = TextEditingController();
     final accountNumberController = TextEditingController();
@@ -936,7 +1129,7 @@ class _ManageMembershipScreenState
               bottom: MediaQuery.of(ctx).viewInsets.bottom + 28,
             ),
             decoration: const BoxDecoration(
-              color: Color(0xFF111114),
+              color: Color(0xFF141418),
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             ),
             child: SingleChildScrollView(
@@ -974,65 +1167,79 @@ class _ManageMembershipScreenState
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Please verify your contact and bank details so our accounts team can process your reimbursement in the admin portal within 14 days.',
-                      style: GoogleFonts.poppins(
-                        color: Colors.white60,
-                        fontSize: 12,
-                        height: 1.45,
+                    const SizedBox(height: 8),
+
+                    // Critical Notice Box
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                            color: Colors.red.withValues(alpha: 0.3)),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.warning_amber_rounded,
+                              color: Color(0xFFFF6B6B), size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Submitting a statutory refund request will immediately end your membership access. Your claim will be reviewed and disbursed to your nominated bank account within 14 days under UK law.',
+                              style: GoogleFonts.poppins(
+                                color: Colors.white70,
+                                fontSize: 11.5,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+
                     const SizedBox(height: 18),
 
-                    // ── SECTION 1: CONTACT DETAILS ─────────────────────────
+                    // Section 1: Contact Details
                     _sectionHeader('1. CONTACT DETAILS'),
                     const SizedBox(height: 10),
 
-                    // Full Name
                     _buildTextField(
                       controller: nameController,
                       label: 'Full Name *',
                       hint: 'e.g. John Doe',
                       validator: (v) =>
-                          (v == null || v.trim().isEmpty)
-                              ? 'Full name is required'
-                              : null,
+                          (v == null || v.trim().isEmpty) ? 'Required' : null,
                     ),
                     const SizedBox(height: 12),
 
-                    // Gmail / Email
                     _buildTextField(
                       controller: emailController,
                       label: 'Gmail / Email *',
                       hint: 'name@example.com',
                       keyboardType: TextInputType.emailAddress,
                       validator: (v) {
-                        if (v == null || v.trim().isEmpty) {
-                          return 'Email is required';
-                        }
+                        if (v == null || v.trim().isEmpty) return 'Required';
                         if (!v.contains('@') || !v.contains('.')) {
-                          return 'Please enter a valid email address';
+                          return 'Enter a valid email';
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: 12),
 
-                    // Phone Number
                     _buildTextField(
                       controller: phoneController,
                       label: 'Phone Number *',
                       hint: 'e.g. +44 7123 456789',
                       keyboardType: TextInputType.phone,
                       validator: (v) =>
-                          (v == null || v.trim().isEmpty)
-                              ? 'Phone number is required'
-                              : null,
+                          (v == null || v.trim().isEmpty) ? 'Required' : null,
                     ),
+
                     const SizedBox(height: 20),
 
-                    // ── SECTION 2: REASON FOR CANCELLING ───────────────────
+                    // Section 2: Reason for Cancellation
                     _sectionHeader('2. REASON FOR CANCELLING'),
                     const SizedBox(height: 10),
                     ...reasons.map((r) {
@@ -1047,7 +1254,7 @@ class _ManageMembershipScreenState
                                 isSelected
                                     ? Icons.radio_button_checked
                                     : Icons.radio_button_off,
-                                color: isSelected ? _gold : Colors.white38,
+                                color: isSelected ? _gold : Colors.white30,
                                 size: 18,
                               ),
                               const SizedBox(width: 10),
@@ -1069,19 +1276,18 @@ class _ManageMembershipScreenState
                     }),
                     const SizedBox(height: 10),
 
-                    // Additional Comments
                     _buildTextField(
                       controller: commentsController,
-                      label: 'Additional Comments (Optional)',
+                      label: 'Additional Feedback (Optional)',
                       hint: 'Tell us how we can improve...',
                     ),
+
                     const SizedBox(height: 20),
 
-                    // ── SECTION 3: UK BANK DETAILS ─────────────────────────
+                    // Section 3: UK Bank Details
                     _sectionHeader('3. UK BANK DETAILS FOR REIMBURSEMENT'),
                     const SizedBox(height: 10),
 
-                    // Bank Name
                     _buildTextField(
                       controller: bankNameController,
                       label: 'Bank Name (Optional)',
@@ -1089,7 +1295,6 @@ class _ManageMembershipScreenState
                     ),
                     const SizedBox(height: 12),
 
-                    // Sort Code & Account Number in a Row
                     Row(
                       children: [
                         Expanded(
@@ -1107,9 +1312,7 @@ class _ManageMembershipScreenState
                               if (v == null || v.trim().isEmpty) {
                                 return 'Required';
                               }
-                              if (v.trim().length < 6) {
-                                return '6 digits';
-                              }
+                              if (v.trim().length < 6) return '6 digits';
                               return null;
                             },
                           ),
@@ -1130,9 +1333,7 @@ class _ManageMembershipScreenState
                               if (v == null || v.trim().isEmpty) {
                                 return 'Required';
                               }
-                              if (v.trim().length < 8) {
-                                return '8 digits';
-                              }
+                              if (v.trim().length < 8) return '8 digits';
                               return null;
                             },
                           ),
@@ -1141,45 +1342,14 @@ class _ManageMembershipScreenState
                     ),
                     const SizedBox(height: 12),
 
-                    // IBAN
                     _buildTextField(
                       controller: ibanController,
                       label: 'IBAN (Optional)',
                       hint: 'GB...',
                     ),
-                    const SizedBox(height: 18),
 
-                    // Process notice
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1A1600),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                            color: _gold.withValues(alpha: 0.3)),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(Icons.info_outline,
-                              color: _gold, size: 16),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Your request will be recorded directly in the TigerBay Admin Portal. Your membership ends immediately, and your reimbursement will be processed to these bank details within 14 days.',
-                              style: GoogleFonts.poppins(
-                                color: Colors.white70,
-                                fontSize: 11,
-                                height: 1.4,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 24),
 
-                    // Actions
                     Row(
                       children: [
                         Expanded(
@@ -1190,8 +1360,7 @@ class _ManageMembershipScreenState
                                   color: Colors.white.withValues(alpha: 0.2)),
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12)),
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 14),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
                             child: Text(
                               'Go Back',
@@ -1214,21 +1383,18 @@ class _ManageMembershipScreenState
                                     ? '$selectedReason — ${commentsController.text.trim()}'
                                     : selectedReason;
 
-                                _processCancellation(
+                                _processStatutoryRefund(
                                   reason: finalReason,
-                                  isCoolingOff: true,
-                                  profile: profile,
                                   customerName: nameController.text.trim(),
                                   customerEmail: emailController.text.trim(),
                                   phoneNumber: phoneController.text.trim(),
                                   accountHolderName: nameController.text.trim(),
-                                  bankName:
-                                      bankNameController.text.trim(),
-                                  sortCode:
-                                      sortCodeController.text.trim(),
+                                  bankName: bankNameController.text.trim(),
+                                  sortCode: sortCodeController.text.trim(),
                                   accountNumber:
                                       accountNumberController.text.trim(),
                                   iban: ibanController.text.trim(),
+                                  profile: profile,
                                 );
                               }
                             },
@@ -1237,12 +1403,11 @@ class _ManageMembershipScreenState
                               foregroundColor: const Color(0xFF0F0F13),
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12)),
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 14),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
                               elevation: 0,
                             ),
                             child: Text(
-                              'Submit Request',
+                              'Submit Claim',
                               style: GoogleFonts.poppins(
                                 fontWeight: FontWeight.w700,
                               ),
@@ -1261,20 +1426,194 @@ class _ManageMembershipScreenState
     );
   }
 
-  // ── Helper: section header ────────────────────────────────────────────────
+  // ── Handlers & Logic ───────────────────────────────────────────────────────
+  Future<void> _processPeriodEndCancellation({
+    required String reason,
+    required UserProfile profile,
+  }) async {
+    setState(() => _isSubmitting = true);
+    try {
+      final success = await ref
+          .read(membershipActivationNotifierProvider.notifier)
+          .cancelSubscriptionAtPeriodEnd(
+            reason: reason,
+            expiresAt: profile.membershipExpiresAt,
+          );
+
+      if (!mounted) return;
+
+      if (success) {
+        final expiresAt = profile.membershipExpiresAt;
+        final dateStr = expiresAt != null
+            ? DateFormat('d MMMM yyyy').format(expiresAt)
+            : 'period end';
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Cancellation scheduled. You have full access until $dateStr.',
+              style: GoogleFonts.poppins(fontSize: 12.5),
+            ),
+            backgroundColor: const Color(0xFF261904),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Could not schedule cancellation. Please try again.',
+              style: GoogleFonts.poppins(fontSize: 12.5),
+            ),
+            backgroundColor: Colors.red.shade800,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _handleResumeSubscription(BuildContext context) async {
+    setState(() => _isSubmitting = true);
+    try {
+      final success = await ref
+          .read(membershipActivationNotifierProvider.notifier)
+          .resumeSubscription();
+
+      if (!context.mounted) return;
+
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Subscription resumed! Your VIP access remains active.',
+              style: GoogleFonts.poppins(fontSize: 12.5),
+            ),
+            backgroundColor: const Color(0xFF1B2E1E),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _processStatutoryRefund({
+    required String reason,
+    required String customerName,
+    required String customerEmail,
+    required String phoneNumber,
+    required String accountHolderName,
+    String? bankName,
+    required String sortCode,
+    required String accountNumber,
+    String? iban,
+    required UserProfile profile,
+  }) async {
+    setState(() => _isSubmitting = true);
+    try {
+      final ticket = await ref
+          .read(membershipActivationNotifierProvider.notifier)
+          .requestStatutoryRefund(
+            reason: reason,
+            customerName: customerName,
+            customerEmail: customerEmail,
+            phoneNumber: phoneNumber,
+            membershipTierId: profile.membershipTierId,
+            branchId: profile.homeSiteId,
+            accountHolderName: accountHolderName,
+            bankName: bankName,
+            sortCode: sortCode,
+            accountNumber: accountNumber,
+            iban: iban,
+          );
+
+      if (!mounted) return;
+
+      if (ticket != null) {
+        // Router will automatically restrict access to AppRoutes.refundStatus
+        context.go(AppRoutes.refundStatus);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Could not lodge refund claim. Please try again or contact concierge.',
+              style: GoogleFonts.poppins(fontSize: 12.5),
+            ),
+            backgroundColor: Colors.red.shade800,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  Widget _appleRow(String label, String value, {bool highlightValue = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: GoogleFonts.poppins(
+              color: highlightValue ? const Color(0xFFF59E0B) : Colors.white60,
+              fontSize: 12.5,
+              fontWeight: highlightValue ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statusChip(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.poppins(
+          fontSize: 9.5,
+          fontWeight: FontWeight.w700,
+          color: color,
+          letterSpacing: 0.4,
+        ),
+      ),
+    );
+  }
+
   Widget _sectionHeader(String title) {
     return Text(
       title,
       style: GoogleFonts.poppins(
         color: _gold,
-        fontSize: 10.5,
+        fontSize: 10,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.8,
       ),
     );
   }
 
-  // ── Helper: styled text field ─────────────────────────────────────────────
   Widget _buildTextField({
     required TextEditingController controller,
     required String label,
@@ -1332,237 +1671,6 @@ class _ManageMembershipScreenState
           ),
         ),
       ],
-    );
-  }
-
-  // ── Core cancellation logic ───────────────────────────────────────────────
-  Future<void> _processCancellation({
-    required String reason,
-    required bool isCoolingOff,
-    required UserProfile profile,
-    String? customerName,
-    String? customerEmail,
-    String? phoneNumber,
-    String? accountHolderName,
-    String? bankName,
-    String? sortCode,
-    String? accountNumber,
-    String? iban,
-  }) async {
-    setState(() => _isSubmitting = true);
-    try {
-      final claim = await ref
-          .read(membershipActivationNotifierProvider.notifier)
-          .cancelMembership(
-            reason: reason,
-            isCoolingOff: isCoolingOff,
-            branchId: profile.homeSiteId,
-            membershipTierId: profile.membershipTierId,
-            customerName: customerName ?? profile.fullName,
-            customerEmail: customerEmail ?? profile.email,
-            phoneNumber: phoneNumber ?? profile.phone,
-            accountHolderName: accountHolderName,
-            bankName: bankName,
-            sortCode: sortCode,
-            accountNumber: accountNumber,
-            iban: iban,
-          );
-
-      if (!mounted) return;
-
-      if (isCoolingOff) {
-        final claimRef = claim?.claimReference ?? 'TB-CCR-PENDING';
-        await showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: const Color(0xFF141418),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: BorderSide(color: _gold.withValues(alpha: 0.4)),
-            ),
-            title: Row(
-              children: [
-                const Icon(Icons.verified_outlined, color: _gold, size: 24),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Refund Request Submitted',
-                    style: GoogleFonts.playfairDisplay(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Your membership has been cancelled immediately and your refund ticket has been logged in the admin portal for review.',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white70,
-                    fontSize: 12.5,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.white12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'TICKET REFERENCE',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white38,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      SelectableText(
-                        claimRef,
-                        style: GoogleFonts.poppins(
-                          color: _gold,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Our finance team will review the transaction and issue reimbursement to your bank account within 14 days as mandated by UK law.',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white54,
-                          fontSize: 11.5,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              ElevatedButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _gold,
-                  foregroundColor: const Color(0xFF0F0F13),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                  elevation: 0,
-                ),
-                child: Text(
-                  'Got it',
-                  style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
-        );
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Membership cancelled. You are now on the free Lite tier.',
-                style: GoogleFonts.poppins(fontSize: 13),
-              ),
-              backgroundColor: const Color(0xFF1A1A1E),
-              behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 4),
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Something went wrong. Please try again or contact support.',
-            style: GoogleFonts.poppins(fontSize: 13),
-          ),
-          backgroundColor: Colors.red.shade800,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
-    }
-  }
-
-  // ── Shared helpers ────────────────────────────────────────────────────────
-  Widget _statusChip(String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.poppins(
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-          color: color,
-          letterSpacing: 0.4,
-        ),
-      ),
-    );
-  }
-
-  Widget _infoRow(String title, String value) {
-    return RichText(
-      text: TextSpan(
-        style: GoogleFonts.poppins(fontSize: 12.5, height: 1.4),
-        children: [
-          TextSpan(
-            text: '$title ',
-            style: const TextStyle(
-                fontWeight: FontWeight.w600, color: Colors.white),
-          ),
-          TextSpan(
-            text: value,
-            style: const TextStyle(color: Colors.white60),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _benefitBullet(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.check_circle_rounded, color: _gold, size: 15),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: GoogleFonts.poppins(
-                fontSize: 12.5,
-                color: Colors.white70,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

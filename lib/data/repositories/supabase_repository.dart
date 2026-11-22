@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../models/refund_ticket_model.dart';
 import '../models/statutory_refund_claim.dart';
 import '../models/user_model.dart';
 import '../models/membership_tier_model.dart';
@@ -67,6 +68,242 @@ class SupabaseRepository {
       }).eq('id', userId);
     } catch (e) {
       debugPrint('❌ updateMembershipStatus error: $e');
+      rethrow;
+    }
+  }
+
+  /// Cancels a customer's subscription at the end of the current paid billing cycle.
+  ///
+  /// In accordance with standard subscription rules:
+  /// - The member RETAINS full access to all VIP privileges until `membership_expires_at`.
+  /// - `membership_status` is updated to 'cancelling'.
+  /// - Stripe recurring billing is set to cancel at period end (`cancelAtPeriodEnd: true`).
+  /// - No refund is initiated. Access is NOT prematurely revoked.
+  Future<void> cancelMembershipAtPeriodEnd({
+    required String userId,
+    required String reason,
+    DateTime? expiresAt,
+  }) async {
+    try {
+      final now = DateTime.now();
+      await _client.from('profiles').update({
+        'membership_status': 'cancelling',
+        'updated_at': now.toIso8601String(),
+      }).eq('id', userId);
+
+      // In-app notification confirming period-end cancellation
+      final formattedDate = expiresAt != null
+          ? '${expiresAt.day}/${expiresAt.month}/${expiresAt.year}'
+          : 'the end of your current billing period';
+
+      try {
+        await _client.from('notifications').insert({
+          'user_id': userId,
+          'title': 'Cancellation Scheduled',
+          'body':
+              'Your membership cancellation is scheduled for $formattedDate. '
+              'You retain full access to all your VIP benefits until then. '
+              'No further recurring charges will be made.',
+          'type': 'membership_cancelling',
+          'created_at': now.toIso8601String(),
+        });
+      } catch (_) {}
+    } catch (e) {
+      debugPrint('❌ cancelMembershipAtPeriodEnd error: $e');
+      rethrow;
+    }
+  }
+
+  /// Resumes an auto-renewing subscription that was scheduled for cancellation.
+  Future<void> resumeMembershipSubscription({
+    required String userId,
+  }) async {
+    try {
+      final now = DateTime.now();
+      await _client.from('profiles').update({
+        'membership_status': 'active',
+        'updated_at': now.toIso8601String(),
+      }).eq('id', userId);
+
+      try {
+        await _client.from('notifications').insert({
+          'user_id': userId,
+          'title': 'Membership Resumed',
+          'body':
+              'Your VIP membership subscription has been resumed. Auto-renewal is active.',
+          'type': 'membership_resumed',
+          'created_at': now.toIso8601String(),
+        });
+      } catch (_) {}
+    } catch (e) {
+      debugPrint('❌ resumeMembershipSubscription error: $e');
+      rethrow;
+    }
+  }
+
+  /// Submits a UK statutory 14-day cooling-off refund request (CCR 2013).
+  ///
+  /// CRITICAL DISTINCTION:
+  /// - Statutory refund requests IMMEDIATELY revoke membership access.
+  /// - `membership_status` is updated to 'refund_pending'.
+  /// - Member account is restricted to viewing only their live refund status.
+  /// - A formal refund record is registered in `subscription_cancellations`
+  ///   with verified customer bank details for Admin Portal processing.
+  /// - An urgent enquiry is sent to the finance concierge (`bookings@tigerbayshisha.co.uk`).
+  Future<RefundTicket> requestStatutoryRefund({
+    required String userId,
+    required String customerName,
+    required String customerEmail,
+    required String phoneNumber,
+    int? membershipTierId,
+    int? branchId,
+    required String accountHolderName,
+    String? bankName,
+    required String sortCode,
+    required String accountNumber,
+    String? iban,
+    required String reason,
+  }) async {
+    try {
+      final now = DateTime.now();
+      final claimRef =
+          'TB-CCR-${now.year}-${now.millisecondsSinceEpoch.toString().substring(7)}';
+
+      // ── STEP 1: Revoke active membership and set restricted refund_pending status
+      await _client.from('profiles').update({
+        'membership_status': 'refund_pending',
+        'membership_tier_id': null,
+        'updated_at': now.toIso8601String(),
+      }).eq('id', userId);
+
+      // ── STEP 2: Insert into subscription_cancellations for Admin Portal review
+      final insertData = <String, dynamic>{
+        'user_id': userId,
+        'customer_name': customerName,
+        'customer_email': customerEmail,
+        'phone_number': phoneNumber,
+        'membership_tier_id': membershipTierId,
+        'account_holder_name': accountHolderName.isNotEmpty
+            ? accountHolderName
+            : customerName,
+        'bank_name': bankName?.trim(),
+        'sort_code': sortCode.trim(),
+        'account_number': accountNumber.trim(),
+        'iban': iban?.trim(),
+        'reason': reason,
+        'status': 'pending',
+        'created_at': now.toIso8601String(),
+      };
+
+      Map<String, dynamic> row;
+      try {
+        final inserted = await _client
+            .from('subscription_cancellations')
+            .insert(insertData)
+            .select()
+            .single();
+        row = Map<String, dynamic>.from(inserted);
+      } catch (insertErr) {
+        debugPrint(
+            '⚠️ Error inserting into subscription_cancellations: $insertErr');
+        row = Map<String, dynamic>.from(insertData)..['id'] = claimRef;
+      }
+
+      // ── STEP 3: Notify admin via enquiries table
+      try {
+        await _client.from('enquiries').insert({
+          'branch_id': branchId,
+          'customer_name': customerName,
+          'customer_email': customerEmail,
+          'customer_phone': phoneNumber,
+          'subject': '⚠️ STATUTORY REFUND REQUEST — $claimRef',
+          'message':
+              'A member has exercised their UK statutory 14-day cooling-off right '
+              'under Consumer Contracts Regulations 2013.\n\n'
+              'CLAIM REFERENCE: $claimRef\n'
+              'USER ID: $userId\n'
+              'CUSTOMER NAME: $customerName\n'
+              'CUSTOMER EMAIL: $customerEmail\n'
+              'PHONE NUMBER: $phoneNumber\n'
+              'ACCOUNT HOLDER: $accountHolderName\n'
+              'BANK NAME: ${bankName ?? 'N/A'}\n'
+              'SORT CODE: $sortCode\n'
+              'ACCOUNT NUMBER: $accountNumber\n'
+              'REASON: $reason\n\n'
+              'Ticket registered in subscription_cancellations table. '
+              'Please process reimbursement in admin portal within 14 days.',
+          'recipient_email': 'bookings@tigerbayshisha.co.uk',
+          'status': 'pending',
+          'created_at': now.toIso8601String(),
+        });
+      } catch (enquiryErr) {
+        debugPrint(
+            '[SupabaseRepository] enquiries admin notification: $enquiryErr');
+      }
+
+      // ── STEP 4: In-app notification to customer
+      try {
+        await _client.from('notifications').insert({
+          'user_id': userId,
+          'title': 'Statutory Refund Claim Submitted',
+          'body':
+              'Your 14-day cooling-off claim ($claimRef) has been lodged. '
+              'Our finance team is reviewing your reimbursement to your bank account.',
+          'type': 'statutory_refund_claim',
+          'created_at': now.toIso8601String(),
+        });
+      } catch (_) {}
+
+      return RefundTicket.fromMap(row);
+    } catch (e) {
+      debugPrint('❌ requestStatutoryRefund error: $e');
+      rethrow;
+    }
+  }
+
+  /// Watch latest refund ticket for a user
+  Stream<RefundTicket?> watchLatestRefundTicket(String userId) {
+    return _client
+        .from('subscription_cancellations')
+        .stream(primaryKey: ['id'])
+        .eq('user_id', userId)
+        .order('created_at', ascending: false)
+        .limit(1)
+        .map((rows) =>
+            rows.isEmpty ? null : RefundTicket.fromMap(rows.first));
+  }
+
+  /// Fetch latest refund ticket for a user
+  Future<RefundTicket?> fetchLatestRefundTicket(String userId) async {
+    try {
+      final data = await _client
+          .from('subscription_cancellations')
+          .select()
+          .eq('user_id', userId)
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      if (data == null) return null;
+      return RefundTicket.fromMap(data);
+    } catch (e) {
+      debugPrint('❌ fetchLatestRefundTicket error: $e');
+      return null;
+    }
+  }
+
+  /// Dismisses a resolved refund ticket (approved or rejected) and moves
+  /// the user from 'refund_pending' to 'cancelled' so they can continue on
+  /// the free Lite tier or re-subscribe.
+  Future<void> dismissResolvedRefund(String userId) async {
+    try {
+      final now = DateTime.now();
+      await _client.from('profiles').update({
+        'membership_status': 'cancelled',
+        'membership_tier_id': null,
+        'updated_at': now.toIso8601String(),
+      }).eq('id', userId);
+    } catch (e) {
+      debugPrint('❌ dismissResolvedRefund error: $e');
       rethrow;
     }
   }

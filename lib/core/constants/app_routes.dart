@@ -17,6 +17,7 @@ class AppRoutes {
   // Paywall & Membership Management
   static const String membershipPaywall = '/membership-paywall';
   static const String manageMembership = '/manage-membership';
+  static const String refundStatus = '/refund-status';
 
   // Main tabs
   static const String home = '/home';

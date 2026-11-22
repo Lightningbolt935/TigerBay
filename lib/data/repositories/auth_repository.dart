@@ -15,6 +15,7 @@ import 'package:tigerbay_app/data/models/user_model.dart';
 import 'package:tigerbay_app/core/utils/device_binding.dart';
 import 'package:tigerbay_app/services/twilio_notification_service.dart';
 import 'package:tigerbay_app/services/firebase_phone_auth_service.dart';
+import 'package:tigerbay_app/core/utils/error_sanitizer.dart';
 
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -623,7 +624,6 @@ class AuthRepository {
   /// On Web / Other:
   ///   - Uses standard Supabase OAuth redirect.
   Future<void> signInWithGoogle() async {
-    final appScheme = EnvConfig.appScheme;
     final webClientId = EnvConfig.googleWebClientId;
     final iosClientId = EnvConfig.googleIosClientId;
 
@@ -712,7 +712,9 @@ class AuthRepository {
       final accessToken = googleAuth.accessToken;
 
       if (idToken == null) {
-        throw const AuthException('No ID token obtained from Google Sign-In.');
+        throw const AuthException(
+          'Google authentication did not return an ID token. Please verify that your Google account and Google Play Services are up to date.',
+        );
       }
 
       final authResponse = await _client.auth.signInWithIdToken(
@@ -724,26 +726,18 @@ class AuthRepository {
       if (authResponse.user != null) {
         unawaited(_bindDevice(authResponse.user!.id));
       }
+    } on AuthException {
+      rethrow;
     } catch (e) {
-      debugPrint('[TigerBay Auth] Native Google sign-in error: $e. Falling back to Supabase OAuth...');
-      final errStr = e.toString();
-      if (errStr.toLowerCase().contains('cancel') ||
-          errStr.toLowerCase().contains('abort') ||
-          (e is AuthException && e.message.toLowerCase().contains('cancel'))) {
+      debugPrint('[TigerBay Auth] Native Google sign-in exception: $e');
+      final errStr = e.toString().toLowerCase();
+      if (errStr.contains('cancel') ||
+          errStr.contains('abort') ||
+          errStr.contains('12501')) {
+        // 12501 is GoogleSignInStatusCodes.SIGN_IN_CANCELLED
         return;
       }
-
-      // Seamless fallback to Supabase OAuth in-app browser sheet
-      try {
-        await _client.auth.signInWithOAuth(
-          OAuthProvider.google,
-          redirectTo: '$appScheme://login-callback',
-          authScreenLaunchMode: LaunchMode.platformDefault,
-        );
-      } catch (fallbackError) {
-        debugPrint('[TigerBay Auth] Fallback Google OAuth error: $fallbackError');
-        throw AuthException('Google Sign-In failed: $fallbackError');
-      }
+      throw AuthException(ErrorSanitizer.format(e));
     }
   }
 

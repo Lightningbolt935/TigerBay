@@ -46,9 +46,15 @@ class UserProfile {
   });
 
   /// Whether this user has an active paid membership and can access the app.
-  /// Cancellation is always immediate — there is no 'cancelling' scheduled state.
+  /// For normal cancellations, benefits remain fully active until `membershipExpiresAt`.
+  /// For refund requests, access is immediately revoked.
   bool get isMembershipActive {
-    if (membershipStatus != 'active') return false;
+    if (membershipStatus == 'refund_pending') return false;
+    if (membershipStatus != 'active' &&
+        membershipStatus != 'cancelling' &&
+        !membershipCancelAtPeriodEnd) {
+      return false;
+    }
     if (membershipTierId == null || membershipTierId == 0) return false;
     if (membershipExpiresAt != null &&
         DateTime.now().isAfter(membershipExpiresAt!)) {
@@ -59,7 +65,9 @@ class UserProfile {
 
   /// Whether this user's membership has expired or ended.
   bool get isMembershipExpired {
-    if (membershipStatus == 'expired' || membershipStatus == 'cancelled') {
+    if (membershipStatus == 'expired' ||
+        membershipStatus == 'cancelled' ||
+        membershipStatus == 'refund_pending') {
       return true;
     }
     if (membershipExpiresAt != null &&
@@ -69,8 +77,13 @@ class UserProfile {
     return false;
   }
 
-  /// Always false — cancellations are immediate, not scheduled.
-  bool get isCancelScheduled => false;
+  /// Whether cancellation is scheduled for the end of the current paid billing cycle.
+  bool get isCancelScheduled =>
+      membershipCancelAtPeriodEnd || membershipStatus == 'cancelling';
+
+  /// Whether the user has an active statutory refund request awaiting review.
+  /// When true, account enters a restricted state showing only the refund status.
+  bool get isRefundPending => membershipStatus == 'refund_pending';
 
   /// Whether the user is within the UK 14-day statutory cooling-off window.
   bool get isWithinCoolingOffPeriod {
