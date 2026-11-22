@@ -241,29 +241,25 @@ jobs:
   build-ios-production:
     name: Build iOS App & IPA
     needs: quality-gate
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Select Xcode (prefer 15.x, fall back to latest)
+      - name: Select Xcode 26
         run: |
-          # macos-14 ships Xcode 15.4 with iOS 17.5 SDK — fully installed, no download needed
-          if [ -d "/Applications/Xcode_15.4.app" ]; then
-            sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
-          elif [ -d "/Applications/Xcode_15.3.app" ]; then
-            sudo xcode-select -s /Applications/Xcode_15.3.app/Contents/Developer
-          elif [ -d "/Applications/Xcode_15.2.app" ]; then
-            sudo xcode-select -s /Applications/Xcode_15.2.app/Contents/Developer
-          elif [ -d "/Applications/Xcode_15.1.app" ]; then
-            sudo xcode-select -s /Applications/Xcode_15.1.app/Contents/Developer
-          elif [ -d "/Applications/Xcode_15.0.app" ]; then
-            sudo xcode-select -s /Applications/Xcode_15.0.app/Contents/Developer
+          if [ -d "/Applications/Xcode_26.3.app" ]; then
+            sudo xcode-select -s /Applications/Xcode_26.3.app
+          elif [ -d "/Applications/Xcode_26.2.app" ]; then
+            sudo xcode-select -s /Applications/Xcode_26.2.app
+          elif [ -d "/Applications/Xcode_26.0.1.app" ]; then
+            sudo xcode-select -s /Applications/Xcode_26.0.1.app
+          elif [ -d "/Applications/Xcode_26.app" ]; then
+            sudo xcode-select -s /Applications/Xcode_26.app
           else
-            sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+            sudo xcode-select -s /Applications/Xcode.app
           fi
           xcodebuild -version
-          xcodebuild -showsdks | grep iphoneos
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -285,10 +281,6 @@ jobs:
           rm -rf ios/Flutter/Generated.xcconfig ios/Flutter/flutter_export_environment.sh ios/Flutter/ephemeral
           flutter config --no-enable-swift-package-manager
           flutter pub get
-          flutter precache --ios
-          cd ios
-          pod install --repo-update || pod install
-          cd ..
 
       - name: Install Apple Certificate
         uses: apple-actions/import-codesign-certs@v3
@@ -328,20 +320,15 @@ jobs:
             --dart-define=APP_SCHEME="${APP_SCHEME:-io.tigerbay.app}" \
             --dart-define=APP_ENV=production
 
-      - name: Xcode Archive & Sign
+      - name: Xcode Archive (sign with our certificate)
         run: |
           xcodebuild archive \
             -workspace ios/Runner.xcworkspace \
             -scheme Runner \
             -configuration Release \
-            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -archivePath $RUNNER_TEMP/TigerBay.xcarchive \
-            CURRENT_PROJECT_VERSION=121 \
-            MARKETING_VERSION=2.0.2 \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
-            PROVISIONING_PROFILE_SPECIFIER="TigerBay AppStore" \
-            DEVELOPMENT_TEAM=ZDZ58YL7Y3 \
+            -allowProvisioningUpdates \
             COMPILER_INDEX_STORE_ENABLE=NO
 
       - name: Xcode Export IPA
