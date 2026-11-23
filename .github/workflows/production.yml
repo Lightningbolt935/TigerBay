@@ -309,7 +309,7 @@ jobs:
         run: |
           flutter build ios --release --no-codesign \
             --build-name=2.0.2 \
-            --build-number=121 \
+            --build-number=122 \
             --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}" \
             --dart-define=STRIPE_PUBLISHABLE_KEY="${STRIPE_PUBLISHABLE_KEY}" \

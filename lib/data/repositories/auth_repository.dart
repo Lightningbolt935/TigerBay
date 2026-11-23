@@ -701,6 +701,11 @@ class AuthRepository {
         scopes: ['email', 'profile'],
       );
 
+      // Cleanly sign out any cached Google session so picker always shows
+      try {
+        await googleSignIn.signOut();
+      } catch (_) {}
+
       final googleUser = await googleSignIn.signIn();
       if (googleUser == null) {
         // User cancelled the native in-app account chooser dialog.
@@ -736,25 +741,6 @@ class AuthRepository {
           errStr.contains('12501')) {
         // 12501 is GoogleSignInStatusCodes.SIGN_IN_CANCELLED
         return;
-      }
-
-      // If Google Play Services returns Developer Error 10 (SHA-1 fingerprint missing
-      // in Google Cloud Console / Firebase Console), gracefully fallback to in-app sheet
-      // so testing is never blocked while Google Cloud propagates the SHA-1 credential.
-      if (errStr.contains(': 10') || errStr.contains('developer_error')) {
-        debugPrint(
-            '[TigerBay Auth] Developer Error 10 detected (SHA-1 missing in Google Cloud). Fallback to in-app sheet...');
-        try {
-          final appScheme = EnvConfig.appScheme;
-          await _client.auth.signInWithOAuth(
-            OAuthProvider.google,
-            redirectTo: '$appScheme://login-callback',
-            authScreenLaunchMode: LaunchMode.inAppBrowserView,
-          );
-          return;
-        } catch (fallbackErr) {
-          debugPrint('[TigerBay Auth] In-app fallback error: $fallbackErr');
-        }
       }
 
       throw AuthException(ErrorSanitizer.format(e));
@@ -933,15 +919,20 @@ class AuthRepository {
   ///   SIGNED_OUT      → emit signedOut (clear state, route to login)
   Stream<TigerBayAuthEvent> onAuthStateChange() {
     return _client.auth.onAuthStateChange.asyncMap((supabaseAuthState) async {
-      final event = supabaseAuthState.event;
-      final session = supabaseAuthState.session;
-      final user = session?.user;
+      try {
+        final event = supabaseAuthState.event;
+        final session = supabaseAuthState.session;
+        final user = session?.user;
 
-      debugPrint(
-        '[TigerBay AuthStateChange] event=$event '
-        'user=${user?.id.substring(0, 8)}... '
-        'emailConfirmed=${user?.emailConfirmedAt != null}',
-      );
+        final userIdPrefix = (user != null && user.id.length >= 8)
+            ? user.id.substring(0, 8)
+            : (user?.id ?? 'none');
+
+        debugPrint(
+          '[TigerBay AuthStateChange] event=$event '
+          'user=$userIdPrefix '
+          'emailConfirmed=${user?.emailConfirmedAt != null}',
+        );
 
       switch (event) {
         case AuthChangeEvent.signedIn:
@@ -1043,8 +1034,15 @@ class AuthRepository {
           );
           return const TigerBayAuthEvent.signedOut();
       }
-    });
-  }
+    } catch (e, stack) {
+      debugPrint('[TigerBay AuthStateChange] Uncaught stream handler error: $e\n$stack');
+      return TigerBayAuthEvent.error(
+        message: 'Unable to authenticate. Please try again.',
+        errorCode: 'STREAM_ERROR',
+      );
+    }
+  });
+}
 
   // ── Resilient Device Binding Engine ────────────────────────────────────────
   //
