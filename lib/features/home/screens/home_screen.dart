@@ -377,7 +377,7 @@ class _VenueHeroShowcaseState extends State<_VenueHeroShowcase> {
                 return CachedNetworkImage(
                   imageUrl: images[idx],
                   fit: BoxFit.cover,
-                  memCacheWidth: 1080,
+                  memCacheWidth: 1320,
                   fadeInDuration: const Duration(milliseconds: 180),
                   fadeOutDuration: const Duration(milliseconds: 120),
                   placeholder: (_, __) => Container(

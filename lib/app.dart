@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -599,24 +600,30 @@ class TigerBayApp extends ConsumerWidget {
       title: 'TigerBay International',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        brightness: Brightness.light,
-        scaffoldBackgroundColor: Colors.white,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF050507),
+        canvasColor: const Color(0xFF050507),
+        cupertinoOverrideTheme: const CupertinoThemeData(
+          brightness: Brightness.dark,
+          primaryColor: Color(0xFFD4AF37),
+          scaffoldBackgroundColor: Color(0xFF050507),
+        ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black,
+          backgroundColor: Color(0xFF050507),
+          foregroundColor: Color(0xFFF5F5F7),
           elevation: 0,
         ),
         pageTransitionsTheme: const PageTransitionsTheme(
           builders: {
             TargetPlatform.android: _SmoothPageTransitionsBuilder(),
-            TargetPlatform.iOS: _SmoothPageTransitionsBuilder(),
+            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
             TargetPlatform.windows: _SmoothPageTransitionsBuilder(),
-            TargetPlatform.macOS: _SmoothPageTransitionsBuilder(),
+            TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
             TargetPlatform.linux: _SmoothPageTransitionsBuilder(),
           },
         ),
       ),
-      themeMode: ThemeMode.light,
+      themeMode: ThemeMode.dark,
       routerConfig: router,
     );
   }

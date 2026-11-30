@@ -205,7 +205,7 @@ class _VenueLandingScreenState extends ConsumerState<VenueLandingScreen> {
                       return CachedNetworkImage(
                         imageUrl: images[index],
                         fit: BoxFit.cover,
-                        memCacheWidth: 1080,
+                        memCacheWidth: 1320,
                         fadeInDuration: const Duration(milliseconds: 180),
                         fadeOutDuration: const Duration(milliseconds: 120),
                         placeholder: (_, __) =>
