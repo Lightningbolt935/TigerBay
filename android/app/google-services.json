@@ -12,7 +12,36 @@
           "package_name": "com.tigerbay.tigerbay_app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "593841551014-cr36pa3bosfhpqlfj5efras2tht0nbq4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tigerbay.tigerbay_app",
+            "certificate_hash": "c483fa67929915218f7f9bee6b89b47bd565d9eb"
+          }
+        },
+        {
+          "client_id": "593841551014-pov3m1s251dp4qmtnjr32t53545pu3m3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tigerbay.tigerbay_app",
+            "certificate_hash": "78ed105df542fe9f95e9cfac35b85ab164865f64"
+          }
+        },
+        {
+          "client_id": "593841551014-rrod9h43srh7j4aljba94scfr55ki1d6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tigerbay.tigerbay_app",
+            "certificate_hash": "92195a490b380e766d0f9e6598f8bb208b31395d"
+          }
+        },
+        {
+          "client_id": "593841551014-d6cpvro4css86o106sf00aabms0ocp0t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDmFsLu-awMEpKCS-jJRtYfOky6pJHace4"
@@ -20,7 +49,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "593841551014-d6cpvro4css86o106sf00aabms0ocp0t.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "593841551014-3rmb589tolmh5chnkrdrq0hvfknhs4kr.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.tigerbay.tigerbayApp"
+              }
+            }
+          ]
         }
       }
     }

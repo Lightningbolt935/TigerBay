@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:tigerbay_app/core/constants/app_colors.dart';
+import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/features/contact/screens/contact_us_screen.dart';
 import 'package:tigerbay_app/features/venue/screens/venue_landing_screen.dart';
@@ -514,58 +515,44 @@ class VenueDashboardCard extends StatelessWidget {
   }
 }
 
-// ── Global Helper: Live Open/Closed Status Badge (High-End Frosted Luxury) ───
+// ── Global Helper: Live Open/Closed Status Badge (Apple Frosted Glass) ────────
 Widget buildLiveStatusPill(Branch venue, {bool isCompact = false}) {
   final isOpen = venue.isOpenNow;
   final indicatorColor =
-      isOpen ? const Color(0xFF10B981) : const Color(0xFFF59E0B);
+      isOpen ? const Color(0xFF34C759) : const Color(0xFFD4AF37);
 
   return Container(
     padding: EdgeInsets.symmetric(
-      horizontal: isCompact ? 7 : 10,
-      vertical: isCompact ? 3 : 5,
+      horizontal: isCompact ? 8 : 11,
+      vertical: isCompact ? 3.5 : 5.5,
     ),
     decoration: BoxDecoration(
-      color: const Color(0xFF0F0F13).withValues(alpha: 0.85),
-      borderRadius: BorderRadius.circular(20),
+      color: Colors.black.withValues(alpha: 0.48),
+      borderRadius: BorderRadius.circular(100),
       border: Border.all(
-        color: AppColors.gold.withValues(alpha: 0.35),
-        width: 0.8,
+        color: Colors.white.withValues(alpha: 0.14),
+        width: 0.5,
       ),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.4),
-          blurRadius: 8,
-          offset: const Offset(0, 2),
-        ),
-      ],
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: isCompact ? 4.5 : 5.5,
-          height: isCompact ? 4.5 : 5.5,
+          width: isCompact ? 5 : 6,
+          height: isCompact ? 5 : 6,
           decoration: BoxDecoration(
             color: indicatorColor,
             shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: indicatorColor.withValues(alpha: 0.5),
-                blurRadius: 4,
-                spreadRadius: 0.5,
-              ),
-            ],
           ),
         ),
-        SizedBox(width: isCompact ? 4 : 5.5),
+        SizedBox(width: isCompact ? 5 : 6),
         Text(
           isCompact ? (isOpen ? 'OPEN' : 'CLOSED') : venue.statusBadgeText,
-          style: GoogleFonts.outfit(
-            fontSize: isCompact ? 8.5 : 9.5,
-            fontWeight: FontWeight.w700,
-            color: Colors.white.withValues(alpha: 0.95),
-            letterSpacing: 1.0,
+          style: AppTypography.sfPro(
+            fontSize: isCompact ? 9 : 10,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFFF5F5F7),
+            letterSpacing: 0.9,
           ),
         ),
       ],

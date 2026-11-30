@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tigerbay_app/core/services/content_cache_service.dart';
 import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/data/models/menu_item_model.dart';
 import 'package:tigerbay_app/data/models/reward_item_model.dart';
@@ -10,19 +11,34 @@ final supabaseClientProvider = Provider<SupabaseClient>((ref) {
 });
 
 // ── Fetch all active branches ─────────────────────────────────────────────────
+// Emits cached branches immediately on Frame 1, revalidating silently in background.
+final branchListProvider = StreamProvider<List<Branch>>((ref) async* {
+  final cached = ContentCacheService.getCachedBranches();
+  if (cached.isNotEmpty) {
+    yield cached;
+  }
 
-final branchListProvider = FutureProvider<List<Branch>>((ref) async {
-  final client = ref.watch(supabaseClientProvider);
+  try {
+    final client = ref.watch(supabaseClientProvider);
+    final response = await client
+        .from('branches')
+        .select()
+        .eq('is_active', true)
+        .order('title');
 
-  final response = await client
-      .from('branches')
-      .select()
-      .eq('is_active', true)
-      .order('title');
+    final fresh = (response as List)
+        .map((row) => Branch.fromJson(row as Map<String, dynamic>))
+        .toList();
 
-  return (response as List)
-      .map((row) => Branch.fromJson(row as Map<String, dynamic>))
-      .toList();
+    if (fresh.isNotEmpty) {
+      ContentCacheService.cacheBranches(fresh);
+      yield fresh;
+    }
+  } catch (_) {
+    if (cached.isEmpty) {
+      yield Branch.defaultBranches;
+    }
+  }
 });
 
 // ── Active session branch (int id, nullable) ──────────────────────────────────
@@ -167,19 +183,34 @@ final userProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
 
 class SelectedBranchNotifier extends Notifier<Branch?> {
   bool _isInitialized = false;
+  Branch? _lastResolved;
 
   @override
   Branch? build() {
-    if (_isInitialized) return state;
+    if (_isInitialized) return _lastResolved;
 
+    Branch? initialBranch;
     try {
+      // 1. Immediately check cached selection and branches for 0ms initial render
+      final cachedBranches = ContentCacheService.getCachedBranches();
+      final cachedBranchId = ContentCacheService.getCachedSelectedBranchId();
+
+      if (cachedBranchId != null && cachedBranches.isNotEmpty) {
+        for (final b in cachedBranches) {
+          if (b.id == cachedBranchId) {
+            initialBranch = b;
+            break;
+          }
+        }
+      }
+
       final branchesAsync = ref.watch(branchListProvider);
       final profileAsync = ref.watch(userProfileProvider);
 
-      final branchList = branchesAsync.valueOrNull;
+      final branchList = branchesAsync.valueOrNull ?? cachedBranches;
       final profile = profileAsync.valueOrNull;
 
-      if (branchList != null && profile != null) {
+      if (branchList.isNotEmpty && profile != null) {
         _isInitialized = true;
 
         final rawBranchId = profile['last_selected_branch_id'];
@@ -194,34 +225,44 @@ class SelectedBranchNotifier extends Notifier<Branch?> {
         }
 
         if (homeSiteId != null) {
+          ContentCacheService.cacheSelectedBranchId(homeSiteId);
           for (final branch in branchList) {
-            if (branch.id == homeSiteId) return branch;
+            if (branch.id == homeSiteId) {
+              _lastResolved = branch;
+              return branch;
+            }
           }
         }
-        // If user has no specific branch saved, default to null (All Venues)
-        // so all dishes across all branches are immediately accessible!
-        return null;
+        _lastResolved = initialBranch;
+        return initialBranch;
       }
     } catch (e, stack) {
       debugPrint('🚨 CRITICAL INIT ERROR: $e');
       debugPrint('$stack');
     }
-    return null;
+    _lastResolved = initialBranch;
+    return initialBranch;
   }
 
   void changeBranch(Branch newBranch) {
     _isInitialized = true;
+    _lastResolved = newBranch;
     state = newBranch;
+    ContentCacheService.cacheSelectedBranchId(newBranch.id);
   }
 
   void setBranch(Branch? branch) {
     _isInitialized = true;
+    _lastResolved = branch;
     state = branch;
+    ContentCacheService.cacheSelectedBranchId(branch?.id);
   }
 
   void selectAllVenues() {
     _isInitialized = true;
+    _lastResolved = null;
     state = null;
+    ContentCacheService.cacheSelectedBranchId(null);
   }
 }
 

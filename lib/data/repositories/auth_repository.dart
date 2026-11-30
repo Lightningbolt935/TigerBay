@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:tigerbay_app/core/config/env_config.dart';
+import 'package:tigerbay_app/core/services/content_cache_service.dart';
 import 'package:tigerbay_app/data/models/user_model.dart';
 import 'package:tigerbay_app/core/utils/device_binding.dart';
 import 'package:tigerbay_app/services/twilio_notification_service.dart';
@@ -743,6 +744,17 @@ class AuthRepository {
         return;
       }
 
+      if (errStr.contains('apiexception: 10') ||
+          errStr.contains('api.b: 10') ||
+          errStr.contains('developer_error')) {
+        debugPrint(
+          '[TigerBay Auth] Google Sign-In DEVELOPER_ERROR (code 10). '
+          'Verify Android app SHA-1 for package com.tigerbay.tigerbay_app '
+          'is registered in Firebase/Google Cloud project 593841551014 '
+          'and serverClientId ($webClientId) is a valid Web OAuth client.',
+        );
+      }
+
       throw AuthException(ErrorSanitizer.format(e));
     }
   }
@@ -894,6 +906,7 @@ class AuthRepository {
   // ── Sign Out ─────────────────────────────────────────────────────────────────
 
   Future<void> signOut() async {
+    await ContentCacheService.clearUserSessionCache();
     try {
       await GoogleSignIn().signOut();
     } catch (_) {}

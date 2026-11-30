@@ -259,10 +259,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     if (!mounted) return;
 
     final profile = ref.read(profileStateProvider).profile;
-    if (profile?.isMembershipActive == true) {
-      context.go(AppRoutes.home);
-    } else {
+    if (profile != null && !profile.isMembershipActive) {
       context.go(AppRoutes.membershipPaywall);
+    } else {
+      context.go(AppRoutes.home);
     }
   }
 
@@ -602,8 +602,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           _showErrorSnack(next.error!);
         }
       }
-      if (next.status == AuthStatus.authenticated && mounted) {
-        context.go(AppRoutes.home);
+      if (previous?.status != AuthStatus.authenticated &&
+          next.status == AuthStatus.authenticated &&
+          mounted) {
+        ref.read(profileStateProvider.notifier).loadProfile().then((_) {
+          if (!mounted || !context.mounted) return;
+          final profile = ref.read(profileStateProvider).profile;
+          if (profile != null && !profile.isMembershipActive) {
+            context.go(AppRoutes.membershipPaywall);
+          } else {
+            context.go(AppRoutes.home);
+          }
+        });
       }
     });
 
@@ -764,11 +774,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             fontSize: 26,
             fontWeight: FontWeight.w700,
             letterSpacing: 3.5,
-            color: Colors.white,
+            color: AppColors.brandRed,
             shadows: [
               Shadow(
-                color: AppColors.brandRed.withValues(alpha: 0.5),
-                blurRadius: 18,
+                color: AppColors.brandRed.withValues(alpha: 0.45),
+                blurRadius: 16,
               ),
             ],
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tigerbay_app/core/services/content_cache_service.dart';
 import 'package:tigerbay_app/data/models/app_config_model.dart';
 import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/data/repositories/menu_repository.dart';
@@ -13,16 +14,39 @@ export 'package:tigerbay_app/features/home/providers/branch_provider.dart'
 final menuRepositoryProvider = Provider<MenuRepository>((ref) => MenuRepository());
 
 // ── Branches (public.branches) ────────────────────────────────────────────────
-
-final branchesProvider = FutureProvider<List<Branch>>((ref) async {
-  return ref.read(menuRepositoryProvider).getBranches();
+// Emits cached branches immediately on Frame 1, revalidating silently in background.
+final branchesProvider = StreamProvider<List<Branch>>((ref) async* {
+  final cached = ContentCacheService.getCachedBranches();
+  if (cached.isNotEmpty) {
+    yield cached;
+  }
+  try {
+    final fresh = await ref.read(menuRepositoryProvider).getBranches();
+    if (fresh.isNotEmpty) {
+      ContentCacheService.cacheBranches(fresh);
+      yield fresh;
+    }
+  } catch (_) {
+    if (cached.isEmpty) {
+      yield Branch.defaultBranches;
+    }
+  }
 });
 
 // ── Newsfeed ──────────────────────────────────────────────────────────────────
-
-final newsfeedProvider = FutureProvider.family<List<NewsFeedItem>, int>(
-  (ref, branchId) async {
-    return ref.read(menuRepositoryProvider).getNewsfeed(branchId: branchId);
+final newsfeedProvider = StreamProvider.family<List<NewsFeedItem>, int>(
+  (ref, branchId) async* {
+    final cached = ContentCacheService.getCachedNewsfeed(branchId);
+    if (cached.isNotEmpty) {
+      yield cached;
+    }
+    try {
+      final fresh = await ref.read(menuRepositoryProvider).getNewsfeed(branchId: branchId);
+      if (fresh.isNotEmpty) {
+        ContentCacheService.cacheNewsfeed(branchId, fresh);
+        yield fresh;
+      }
+    } catch (_) {}
   },
 );
 

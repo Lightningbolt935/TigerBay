@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tigerbay_app/core/services/content_cache_service.dart';
 
 /// Reactive home-screen feed component.
 ///
@@ -49,43 +50,62 @@ class _NewsFeedComponentState extends State<NewsFeedComponent> {
     }
   }
 
-  Stream<List<NewsFeedItem>> _buildStream(int? branchId) {
-    final client = Supabase.instance.client;
-
-    if (branchId == null) {
-      // ── Global corporate announcements feed ──────────────────────────
-      return client
-          .from('newsfeed')
-          .stream(primaryKey: ['id'])
-          .order('created_at')
-          .map((rows) => rows
-              .where((row) => row['branch_id'] == null)
-              .map((row) => NewsFeedItem.fromJson(row))
-              .toList()
-              .reversed
-              .toList());
+  Stream<List<NewsFeedItem>> _buildStream(int? branchId) async* {
+    final cached = ContentCacheService.getCachedNewsfeed(branchId ?? 0);
+    if (cached.isNotEmpty) {
+      yield cached;
     }
 
-    // ── Localized branch feed ────────────────────────────────────────────
-    return client
-        .from('newsfeed')
-        .stream(primaryKey: ['id'])
-        .eq('branch_id', branchId)
-        .order('created_at')
-        .map((rows) =>
-            rows.map((row) => NewsFeedItem.fromJson(row)).toList().reversed.toList());
+    final client = Supabase.instance.client;
+    final stream = (branchId == null)
+        ? client
+            .from('newsfeed')
+            .stream(primaryKey: ['id'])
+            .order('created_at')
+            .map((rows) => rows
+                .where((row) => row['branch_id'] == null)
+                .map((row) => NewsFeedItem.fromJson(row))
+                .toList()
+                .reversed
+                .toList())
+        : client
+            .from('newsfeed')
+            .stream(primaryKey: ['id'])
+            .eq('branch_id', branchId)
+            .order('created_at')
+            .map((rows) =>
+                rows.map((row) => NewsFeedItem.fromJson(row)).toList().reversed.toList());
+
+    try {
+      await for (final items in stream) {
+        if (items.isNotEmpty) {
+          ContentCacheService.cacheNewsfeed(branchId ?? 0, items);
+        }
+        yield items;
+      }
+    } catch (_) {
+      if (cached.isEmpty) {
+        yield <NewsFeedItem>[];
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final cached = ContentCacheService.getCachedNewsfeed(widget.activeBranchId ?? 0);
     return StreamBuilder<List<NewsFeedItem>>(
       stream: _feedStream,
+      initialData: cached.isNotEmpty ? cached : null,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: 40),
             child: Center(
-              child: CircularProgressIndicator(color: _gold, strokeWidth: 2),
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(color: _gold, strokeWidth: 1.5),
+              ),
             ),
           );
         }
@@ -205,6 +225,17 @@ class NewsFeedItem {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'branch_id': branchId,
+      'image_url': imageUrl,
+      'title': title,
+      'preview_text': previewText,
+      'created_at': createdAt.toIso8601String(),
+    };
+  }
+
   String get timeAgoLabel {
     final diff = DateTime.now().difference(createdAt);
     if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
@@ -305,13 +336,7 @@ class _NewsFeedCard extends StatelessWidget {
       fit: BoxFit.cover,
       width: double.infinity,
       placeholder: (context, url) => Container(
-        color: Colors.grey[900],
-        child: const Center(
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: Color(0xFFC9A84C),
-          ),
-        ),
+        color: const Color(0xFF141418),
       ),
       errorWidget: (context, url, error) {
         debugPrint('NewsFeedCard: failed to load image: $url → $error');

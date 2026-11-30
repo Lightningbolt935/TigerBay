@@ -116,16 +116,26 @@ class ErrorSanitizer {
 
     // ── Google / Third-Party Sign-In ───────────────────────────────────────
     if (lower.contains('sign_in_canceled') ||
+        lower.contains('12501') ||
         lower.contains('canceled') ||
         lower.contains('cancelled') ||
         lower.contains('abort')) {
       return ''; // User cancelled intentionally — no visible error needed
     }
 
+    if (lower.contains('apiexception: 7') ||
+        lower.contains('api.b: 7:') ||
+        lower.contains('network_error')) {
+      return 'Unable to reach Google Sign-In. Please check your internet connection.';
+    }
+
     if (lower.contains('apiexception: 10') ||
+        lower.contains('api.b: 10') ||
+        lower.contains('sign_in_failed') ||
         lower.contains('12500') ||
+        lower.contains('12502') ||
         lower.contains('developer_error')) {
-      return 'Google Sign-In is configuring. Please try again in a moment or sign in with email.';
+      return 'Google Sign-In could not be completed on this build. Please try again shortly or sign in with email.';
     }
 
     // ── Remove Any Remaining URLs or API paths ─────────────────────────────
@@ -133,8 +143,11 @@ class ErrorSanitizer {
       raw = raw.replaceAll(RegExp(r'https?://[^\s]+'), '').trim();
     }
 
-    // ── Remove Any JSON or Code-like fragments ─────────────────────────────
-    if (raw.contains('{') || raw.contains('}') || raw.contains('":')) {
+    // ── Remove Any JSON, PlatformException, or Code-like Fragments ─────────
+    if (raw.contains('{') ||
+        raw.contains('}') ||
+        raw.contains('":') ||
+        lower.contains('platformexception(')) {
       return 'Unable to complete your request. Please try again in a few moments.';
     }
 

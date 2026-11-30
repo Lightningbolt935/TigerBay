@@ -67,7 +67,7 @@ class RewardStoreScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Redeem "${reward.title}" for ${reward.stripsCost} Strips?',
+              'Redeem "${reward.title}" for ${reward.stripsCost} Stripes?',
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 color: AppColors.textPrimary,
@@ -224,7 +224,7 @@ class RewardStoreScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Redeem Strips for complimentary perks',
+                      'Redeem Stripes for complimentary perks',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         color: AppColors.textSecondary,
@@ -256,7 +256,7 @@ class RewardStoreScreen extends ConsumerWidget {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        'STRIPS',
+                        'STRIPES',
                         style: GoogleFonts.outfit(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
@@ -491,7 +491,7 @@ class _RewardCard extends StatelessWidget {
                               color: Color(0xFFD4AF37), size: 13),
                           const SizedBox(width: 3),
                           Text(
-                            '${reward.stripsCost} Strips',
+                            '${reward.stripsCost} Stripes',
                             style: const TextStyle(
                               color: Color(0xFFD4AF37),
                               fontSize: 11,
@@ -596,7 +596,7 @@ class _RewardCard extends StatelessWidget {
                     child: Text(
                       reward.isExpired
                           ? 'REWARD EXPIRED'
-                          : (canAfford ? 'REDEEM' : 'NOT ENOUGH STRIPS'),
+                          : (canAfford ? 'REDEEM' : 'NOT ENOUGH STRIPES'),
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,

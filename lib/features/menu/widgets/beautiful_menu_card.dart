@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:tigerbay_app/core/constants/app_colors.dart';
+import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/data/models/menu_item_model.dart';
 import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
 
@@ -57,22 +56,17 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
       onTap: widget.onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF141419),
-          borderRadius: BorderRadius.circular(20),
+          color: const Color(0xFF111114),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: AppColors.gold.withValues(alpha: 0.22),
-            width: 0.8,
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 0.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.5),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-            BoxShadow(
-              color: AppColors.gold.withValues(alpha: 0.04),
-              blurRadius: 12,
-              spreadRadius: -2,
+              color: Colors.black.withValues(alpha: 0.45),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
@@ -89,18 +83,18 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Dish Name & Dietary/Category Tag
+                  // Dish Name & Price
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: Text(
                           item.name,
-                          style: GoogleFonts.playfairDisplay(
+                          style: AppTypography.sfPro(
                             fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: 0.3,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFFF5F5F7),
+                            letterSpacing: -0.3,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -116,9 +110,9 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
                     const SizedBox(height: 6),
                     Text(
                       item.description,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
+                      style: AppTypography.sfPro(
+                        fontSize: 13,
+                        color: const Color(0xFF8E8E93),
                         height: 1.4,
                       ),
                       maxLines: 2,
@@ -133,60 +127,67 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       // Badges / Options
-                      Row(
-                        children: [
-                          if (item.category.isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.06),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.1),
-                                  width: 0.6,
+                      Flexible(
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            if (item.category.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.05),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.08),
+                                    width: 0.5,
+                                  ),
+                                ),
+                                child: Text(
+                                  item.category.toUpperCase(),
+                                  style: AppTypography.sfPro(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.8,
+                                    color: const Color(0xFFD4AF37),
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              child: Text(
-                                item.category.toUpperCase(),
-                                style: GoogleFonts.outfit(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.8,
-                                  color: AppColors.champagneGold,
+                            if (item.variants.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFD4AF37)
+                                      .withValues(alpha: 0.10),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: const Color(0xFFD4AF37)
+                                        .withValues(alpha: 0.25),
+                                    width: 0.5,
+                                  ),
+                                ),
+                                child: Text(
+                                  '${item.variants.length} OPTIONS',
+                                  style: AppTypography.sfPro(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.6,
+                                    color: const Color(0xFFD4AF37),
+                                  ),
                                 ),
                               ),
-                            ),
-                          if (item.variants.isNotEmpty) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.gold.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: AppColors.gold.withValues(alpha: 0.3),
-                                  width: 0.6,
-                                ),
-                              ),
-                              child: Text(
-                                '${item.variants.length} SIZES / OPTIONS',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.5,
-                                  color: AppColors.gold,
-                                ),
-                              ),
-                            ),
                           ],
-                        ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
 
                       // View Detail Chevron
                       Row(
@@ -194,17 +195,17 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
                         children: [
                           Text(
                             'Details',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.champagneGold,
+                            style: AppTypography.sfPro(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFFD4AF37),
                             ),
                           ),
                           const SizedBox(width: 4),
                           const Icon(
                             Icons.arrow_forward_ios_rounded,
                             size: 10,
-                            color: AppColors.champagneGold,
+                            color: Color(0xFFD4AF37),
                           ),
                         ],
                       ),
@@ -251,7 +252,7 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
                 colors: [
                   Colors.black.withValues(alpha: 0.2),
                   Colors.transparent,
-                  const Color(0xFF141419).withValues(alpha: 0.95),
+                  const Color(0xFF111114).withValues(alpha: 0.96),
                 ],
                 stops: const [0.0, 0.45, 1.0],
               ),
@@ -264,12 +265,10 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
               top: 10,
               left: 10,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFE5C378), Color(0xFFC79E38)],
-                  ),
-                  borderRadius: BorderRadius.circular(8),
+                  color: const Color(0xFFD4AF37),
+                  borderRadius: BorderRadius.circular(999),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.4),
@@ -279,9 +278,9 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
                 ),
                 child: Text(
                   '${widget.item.discountPercentage}% OFF',
-                  style: GoogleFonts.outfit(
+                  style: AppTypography.sfPro(
                     fontSize: 10,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: Colors.black,
                     letterSpacing: 0.6,
                   ),
@@ -295,13 +294,13 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
               top: 10,
               right: 10,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.7),
-                  borderRadius: BorderRadius.circular(10),
+                  color: Colors.black.withValues(alpha: 0.68),
+                  borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    width: 0.6,
+                    color: Colors.white.withValues(alpha: 0.14),
+                    width: 0.5,
                   ),
                 ),
                 child: Row(
@@ -310,15 +309,15 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
                     const Icon(
                       Icons.photo_library_outlined,
                       size: 11,
-                      color: AppColors.champagneGold,
+                      color: Color(0xFFD4AF37),
                     ),
                     const SizedBox(width: 4),
                     Text(
                       '${_currentImageIndex + 1}/${images.length}',
-                      style: GoogleFonts.poppins(
-                        fontSize: 9.5,
+                      style: AppTypography.sfPro(
+                        fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: const Color(0xFFF5F5F7),
                       ),
                     ),
                   ],
@@ -343,8 +342,8 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
                     height: 5,
                     decoration: BoxDecoration(
                       color: _currentImageIndex == index
-                          ? AppColors.champagneGold
-                          : Colors.white.withValues(alpha: 0.4),
+                          ? const Color(0xFFD4AF37)
+                          : Colors.white.withValues(alpha: 0.35),
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -361,17 +360,7 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
       imageUrl: url,
       fit: BoxFit.cover,
       placeholder: (_, __) => Container(
-        color: const Color(0xFF17171E),
-        child: const Center(
-          child: SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(
-              color: AppColors.gold,
-              strokeWidth: 2,
-            ),
-          ),
-        ),
+        color: const Color(0xFF16161B),
       ),
       errorWidget: (_, __, ___) => _buildPlaceholderImage(),
     );
@@ -379,23 +368,23 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
 
   Widget _buildPlaceholderImage() {
     return Container(
-      color: const Color(0xFF17171E),
+      color: const Color(0xFF16161B),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               Icons.restaurant_rounded,
-              color: AppColors.gold.withValues(alpha: 0.4),
+              color: const Color(0xFFD4AF37).withValues(alpha: 0.4),
               size: 36,
             ),
             const SizedBox(height: 4),
             Text(
               'Tiger Bay Dining',
-              style: GoogleFonts.poppins(
-                fontSize: 10,
-                color: AppColors.textHint,
-                letterSpacing: 0.8,
+              style: AppTypography.sfPro(
+                fontSize: 11,
+                color: const Color(0xFF8E8E93),
+                letterSpacing: 0.5,
               ),
             ),
           ],
@@ -412,18 +401,18 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
         children: [
           Text(
             widget.item.discountedPriceFormatted,
-            style: GoogleFonts.poppins(
+            style: AppTypography.sfPro(
               fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.champagneGold,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFFD4AF37),
             ),
           ),
           Text(
             widget.item.formattedPrice,
-            style: GoogleFonts.poppins(
+            style: AppTypography.sfPro(
               fontSize: 11.5,
               fontWeight: FontWeight.w400,
-              color: AppColors.textHint,
+              color: const Color(0xFF8E8E93),
               decoration: TextDecoration.lineThrough,
             ),
           ),
@@ -433,10 +422,10 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
 
     return Text(
       widget.item.formattedPrice,
-      style: GoogleFonts.poppins(
+      style: AppTypography.sfPro(
         fontSize: 16,
-        fontWeight: FontWeight.w700,
-        color: AppColors.champagneGold,
+        fontWeight: FontWeight.w600,
+        color: const Color(0xFFD4AF37),
       ),
     );
   }

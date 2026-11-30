@@ -141,10 +141,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       await ref.read(profileStateProvider.notifier).loadProfile();
       if (!mounted) return;
       final profile = ref.read(profileStateProvider).profile;
-      if (profile?.isMembershipActive == true) {
-        context.go(AppRoutes.home);
-      } else {
+      if (profile != null && !profile.isMembershipActive) {
         context.go(AppRoutes.membershipPaywall);
+      } else {
+        context.go(AppRoutes.home);
       }
     } else if (mounted) {
       HapticFeedback.heavyImpact();

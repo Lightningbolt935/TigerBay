@@ -63,9 +63,9 @@ class MembershipTier {
   /// Formatted price string for display.
   String get formattedPrice => '£${price.toStringAsFixed(2)}';
 
-  /// Human-readable strips earning description.
+  /// Human-readable stripes earning description.
   String get stripsRateDescription =>
-      'Earns $stripsPerBooking Strip${stripsPerBooking == 1 ? '' : 's'} per reservation';
+      'Earns $stripsPerBooking Stripe${stripsPerBooking == 1 ? '' : 's'} per reservation';
 
   @override
   bool operator ==(Object other) =>

@@ -222,7 +222,7 @@ class _LiveLoyaltyCardState extends State<LiveLoyaltyCard>
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'STRIPS',
+                          'STRIPES',
                           style: AppTypography.sfPro(
                             color: AppColors.champagneGold,
                             fontSize: 13,

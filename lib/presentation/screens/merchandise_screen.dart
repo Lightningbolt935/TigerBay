@@ -60,7 +60,7 @@ class MerchandiseScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Redeem with Strips or cash',
+                    'Redeem with Stripes or cash',
                     style: GoogleFonts.poppins(
                       fontSize: 9,
                       fontWeight: FontWeight.w400,
@@ -151,7 +151,7 @@ class MerchandiseScreen extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 24, left: 20, right: 20),
               child: Text(
-                'Collect Strips at every visit to unlock exclusive merchandise.',
+                'Collect Stripes at every visit to unlock exclusive merchandise.',
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   color: AppColors.textHint,
@@ -199,7 +199,7 @@ class _BalanceBadge extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Text(
-            'STRIPS',
+            'STRIPES',
             style: GoogleFonts.poppins(
               fontSize: 9,
               fontWeight: FontWeight.w600,
@@ -626,7 +626,7 @@ class _RedeemSheet extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _CostColumn(
-                  label: 'STRIPS COST',
+                  label: 'STRIPES COST',
                   value: '${item.requiredStrips} S',
                   valueColor: AppColors.gold,
                 ),

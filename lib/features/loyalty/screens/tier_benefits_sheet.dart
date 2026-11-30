@@ -743,8 +743,8 @@ class _TierBenefitsSheetState extends ConsumerState<TierBenefitsSheet> {
     switch (level) {
       case 4:
         return [
-          '3 Strips per £1 on all lounge & dining spend',
-          '2,000 Bonus Strips every 10 visits',
+          '3 Stripes per £1 on all lounge & dining spend',
+          '2,000 Bonus Stripes every 10 visits',
           '72-Hour Priority Booking window & secret events',
           'Complimentary Luxury Birthday VIP celebration',
           'Bespoke dining rewards & private chef tastings',
@@ -754,8 +754,8 @@ class _TierBenefitsSheetState extends ConsumerState<TierBenefitsSheet> {
         ];
       case 3:
         return [
-          '2 Strips per £1 on all lounge & dining spend',
-          '1,000 Bonus Strips every 10 visits',
+          '2 Stripes per £1 on all lounge & dining spend',
+          '1,000 Bonus Stripes every 10 visits',
           '48-Hour Early Booking window & VIP events',
           '30% Dining discount rewarded monthly',
           'Premium Birthday VIP gift & experience',
@@ -765,8 +765,8 @@ class _TierBenefitsSheetState extends ConsumerState<TierBenefitsSheet> {
         ];
       case 2:
         return [
-          '1 Strip per £1 on all lounge & dining spend',
-          '500 Bonus Strips every 10 visits',
+          '1 Stripe per £1 on all lounge & dining spend',
+          '500 Bonus Stripes every 10 visits',
           '25% Dining discount every 3 months',
           'Priority table reservations & menu previews',
           'Enhanced Birthday gift & celebration',
@@ -775,8 +775,8 @@ class _TierBenefitsSheetState extends ConsumerState<TierBenefitsSheet> {
         ];
       default:
         return [
-          '0.5 Strips per £1 on all lounge & dining spend',
-          '250 Bonus Strips every 10 visits',
+          '0.5 Stripes per £1 on all lounge & dining spend',
+          '250 Bonus Stripes every 10 visits',
           '20% Dining discount every 6 months',
           'Exclusive Birthday lounge gift',
           'Standard event invitations & menu launches',

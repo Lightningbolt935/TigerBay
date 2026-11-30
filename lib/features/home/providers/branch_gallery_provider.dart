@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tigerbay_app/core/services/content_cache_service.dart';
 
 @immutable
 class BranchGalleryItem {
@@ -45,30 +46,61 @@ class BranchGalleryItem {
       isActive: json['is_active'] as bool? ?? true,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'branch_id': branchId,
+      'title': title,
+      'subtitle': subtitle,
+      'category': category,
+      'image_url': imageUrl,
+      'display_order': displayOrder,
+      'is_active': isActive,
+    };
+  }
 }
 
 /// Streams active gallery items for [branchId] (plus Global items where branch_id is null),
 /// sorted by `display_order` ascending.
+/// Emits cached items instantly on Frame 1, revalidating silently via Supabase stream.
 final branchGalleryProvider =
-    StreamProvider.family<List<BranchGalleryItem>, int>((ref, branchId) {
-  return Supabase.instance.client
-      .from('branch_gallery')
-      .stream(primaryKey: ['id'])
-      .order('display_order', ascending: true)
-      .map((rows) {
-        final items = rows
-            .map((row) => BranchGalleryItem.fromJson(row))
-            .where((item) =>
-                item.isActive &&
-                item.imageUrl.isNotEmpty &&
-                (item.branchId == null || item.branchId == branchId))
-            .toList();
+    StreamProvider.family<List<BranchGalleryItem>, int>((ref, branchId) async* {
+  final cached = ContentCacheService.getCachedGallery(branchId);
+  if (cached.isNotEmpty) {
+    yield cached;
+  }
 
-        items.sort((a, b) {
-          final orderCmp = a.displayOrder.compareTo(b.displayOrder);
-          return orderCmp != 0 ? orderCmp : a.id.compareTo(b.id);
+  try {
+    final stream = Supabase.instance.client
+        .from('branch_gallery')
+        .stream(primaryKey: ['id'])
+        .order('display_order', ascending: true)
+        .map((rows) {
+          final items = rows
+              .map((row) => BranchGalleryItem.fromJson(row))
+              .where((item) =>
+                  item.isActive &&
+                  item.imageUrl.isNotEmpty &&
+                  (item.branchId == null || item.branchId == branchId))
+              .toList();
+
+          items.sort((a, b) {
+            final orderCmp = a.displayOrder.compareTo(b.displayOrder);
+            return orderCmp != 0 ? orderCmp : a.id.compareTo(b.id);
+          });
+          return items;
         });
-        return items;
-      })
-      .handleError((_) => <BranchGalleryItem>[]);
+
+    await for (final items in stream) {
+      if (items.isNotEmpty) {
+        ContentCacheService.cacheGallery(branchId, items);
+      }
+      yield items;
+    }
+  } catch (_) {
+    if (cached.isEmpty) {
+      yield <BranchGalleryItem>[];
+    }
+  }
 });

@@ -1,9 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:tigerbay_app/core/constants/app_colors.dart';
+import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/data/models/menu_item_model.dart';
 import 'package:tigerbay_app/data/models/menu_category_node.dart';
@@ -47,58 +48,51 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
     final dishesAsync = ref.watch(dishesForCurrentHierarchyProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF09090B),
+      backgroundColor: const Color(0xFF050507),
       body: Column(
         children: [
-          const TigerBayBrandHeader(),
+          const TigerBayBrandHeader(subtitle: 'CULINARY & LOUNGE'),
 
           // ── 1. Search Bar & Venue Branch Selector Row ─────────────────────
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
             child: Row(
               children: [
                 Expanded(
                   child: Container(
-                    height: 48,
+                    height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF141418),
-                      borderRadius: BorderRadius.circular(16),
+                      color: const Color(0xFF111114),
+                      borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.1),
-                        width: 0.8,
+                        color: Colors.white.withValues(alpha: 0.08),
+                        width: 0.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
                     ),
                     child: TextField(
                       onChanged: (val) => ref
                           .read(menuSearchQueryProvider.notifier)
                           .state = val,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13.5,
-                        color: Colors.white,
+                      style: AppTypography.sfPro(
+                        fontSize: 14,
+                        color: const Color(0xFFF5F5F7),
                       ),
-                      cursorColor: AppColors.champagneGold,
+                      cursorColor: const Color(0xFFD4AF37),
                       decoration: InputDecoration(
-                        hintText: 'Search dishes, cocktails, shisha...',
-                        hintStyle: GoogleFonts.poppins(
-                          fontSize: 12.5,
-                          color: AppColors.textHint,
+                        hintText: 'Search dishes, drinks, shisha...',
+                        hintStyle: AppTypography.sfPro(
+                          fontSize: 13.5,
+                          color: const Color(0xFF8E8E93),
                         ),
                         prefixIcon: const Icon(
-                          Icons.search_rounded,
-                          color: AppColors.champagneGold,
-                          size: 20,
+                          CupertinoIcons.search,
+                          color: Color(0xFF8E8E93),
+                          size: 18,
                         ),
                         suffixIcon: searchQuery.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.close_rounded,
-                                    size: 16, color: Colors.white70),
+                                icon: const Icon(CupertinoIcons.xmark_circle_fill,
+                                    size: 16, color: Color(0xFF8E8E93)),
                                 onPressed: () => ref
                                     .read(menuSearchQueryProvider.notifier)
                                     .state = '',
@@ -106,7 +100,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                             : null,
                         border: InputBorder.none,
                         contentPadding:
-                            const EdgeInsets.symmetric(vertical: 14),
+                            const EdgeInsets.symmetric(vertical: 11),
                       ),
                     ),
                   ),
@@ -133,11 +127,11 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                         },
                       ),
                       loading: () => Container(
-                        height: 48,
-                        width: 105,
+                        height: 44,
+                        width: 100,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF141418),
-                          borderRadius: BorderRadius.circular(16),
+                          color: const Color(0xFF111114),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
                       error: (_, __) => const SizedBox.shrink(),
@@ -162,62 +156,36 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                 }
 
                 return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Container(
-                    height: 54,
-                    padding: const EdgeInsets.fromLTRB(5, 5, 5, 3),
+                    height: 44,
+                    padding: const EdgeInsets.all(3.5),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFF17171C),
-                          Color(0xFF0F0F12),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(26),
+                      color: const Color(0xFF111114),
+                      borderRadius: BorderRadius.circular(100),
                       border: Border.all(
-                        color: AppColors.gold.withValues(alpha: 0.35),
-                        width: 1.0,
+                        color: Colors.white.withValues(alpha: 0.08),
+                        width: 0.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.6),
-                          blurRadius: 14,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
                     ),
-                    child: RawScrollbar(
+                    child: ListView.separated(
                       controller: _menuTypeScrollController,
-                      thumbVisibility: types.length > 2,
-                      thickness: 2.5,
-                      radius: const Radius.circular(4),
-                      thumbColor: AppColors.gold.withValues(alpha: 0.65),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                            bottom: types.length > 2 ? 4.0 : 0.0),
-                        child: ListView.separated(
-                          controller: _menuTypeScrollController,
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: types.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 6),
-                          itemBuilder: (context, index) {
-                            final type = types[index];
-                            final isSelected = selectedMenuType.toLowerCase() ==
-                                type.toLowerCase();
-                            return _buildLuxurySegmentTab(
-                              ref: ref,
-                              label: type.toUpperCase(),
-                              icon: _iconForMenuType(type),
-                              type: type,
-                              isSelected: isSelected,
-                            );
-                          },
-                        ),
-                      ),
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: types.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 4),
+                      itemBuilder: (context, index) {
+                        final type = types[index];
+                        final isSelected = selectedMenuType.toLowerCase() ==
+                            type.toLowerCase();
+                        return _buildLuxurySegmentTab(
+                          ref: ref,
+                          label: type[0].toUpperCase() + type.substring(1).toLowerCase(),
+                          icon: _iconForMenuType(type),
+                          type: type,
+                          isSelected: isSelected,
+                        );
+                      },
                     ),
                   ),
                 );
@@ -298,32 +266,20 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
         ref.read(categoryNavigationStackProvider.notifier).selectCategory(null);
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
+        duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           gradient: isSelected
               ? const LinearGradient(
                   colors: [
-                    Color(0xFFE5C378),
-                    Color(0xFFC79E38),
-                    Color(0xFFA17C18),
+                    Color(0xFFE5C068),
+                    Color(0xFFB38927),
                   ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
                 )
               : null,
           color: isSelected ? null : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: AppColors.gold.withValues(alpha: 0.4),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
+          borderRadius: BorderRadius.circular(100),
         ),
         child: Center(
           child: Row(
@@ -332,16 +288,20 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
               Icon(
                 icon,
                 size: 14,
-                color: isSelected ? Colors.black : const Color(0xFF8E8B85),
+                color: isSelected
+                    ? const Color(0xFF050507)
+                    : const Color(0xFF8E8E93),
               ),
               const SizedBox(width: 6),
               Text(
                 label,
-                style: GoogleFonts.outfit(
-                  fontSize: 11.5,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color: isSelected ? Colors.black : const Color(0xFFC2BEB6),
-                  letterSpacing: 0.9,
+                style: AppTypography.sfPro(
+                  fontSize: 12.5,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected
+                      ? const Color(0xFF050507)
+                      : const Color(0xFF8E8E93),
+                  letterSpacing: -0.1,
                 ),
                 maxLines: 1,
                 softWrap: false,
@@ -427,36 +387,37 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: const Color(0xFF141418),
+                color: const Color(0xFF111114),
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: AppColors.gold.withValues(alpha: 0.35),
-                  width: 1.0,
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 0.5,
                 ),
               ),
               child: const Icon(
                 Icons.restaurant_menu_rounded,
-                size: 32,
-                color: AppColors.champagneGold,
+                size: 30,
+                color: Color(0xFFD4AF37),
               ),
             ),
             const SizedBox(height: 18),
             Text(
               currentNode != null ? currentNode.name : 'No Items Available',
-              style: GoogleFonts.playfairDisplay(
+              style: AppTypography.sfPro(
                 fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFFF5F5F7),
+                letterSpacing: -0.3,
               ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
               'Selections in this section are currently being refreshed by our culinary team.',
-              style: GoogleFonts.poppins(
-                fontSize: 12.5,
-                color: AppColors.textSecondary,
-                height: 1.5,
+              style: AppTypography.sfPro(
+                fontSize: 13.5,
+                color: const Color(0xFF8E8E93),
+                height: 1.45,
               ),
               textAlign: TextAlign.center,
             ),
@@ -470,25 +431,26 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1A1A22),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: AppColors.gold.withValues(alpha: 0.4),
-                      width: 0.8,
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFFE5C068),
+                        Color(0xFFB38927),
+                      ],
                     ),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(Icons.arrow_back_rounded,
-                          size: 14, color: AppColors.champagneGold),
+                          size: 14, color: Color(0xFF050507)),
                       const SizedBox(width: 8),
                       Text(
                         'View All Categories',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.champagneGold,
+                        style: AppTypography.sfPro(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF050507),
                         ),
                       ),
                     ],
@@ -514,8 +476,8 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
 
   Widget _buildLoadingShimmer() {
     return Shimmer.fromColors(
-      baseColor: const Color(0xFF141418),
-      highlightColor: const Color(0xFF22222A),
+      baseColor: const Color(0xFF111114),
+      highlightColor: const Color(0xFF1C1C22),
       child: ListView.builder(
         padding: const EdgeInsets.all(18),
         itemCount: 4,
@@ -523,8 +485,8 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
           margin: const EdgeInsets.only(bottom: 16),
           height: 165,
           decoration: BoxDecoration(
-            color: const Color(0xFF141418),
-            borderRadius: BorderRadius.circular(20),
+            color: const Color(0xFF111114),
+            borderRadius: BorderRadius.circular(22),
           ),
         ),
       ),
@@ -537,34 +499,41 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(Icons.error_outline_rounded,
-              size: 44, color: AppColors.textSecondary),
+              size: 40, color: Color(0xFF8E8E93)),
           const SizedBox(height: 12),
           Text(
             'Could not load menu data',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: AppColors.textSecondary,
+            style: AppTypography.sfPro(
+              fontSize: 14.5,
+              color: const Color(0xFF8E8E93),
             ),
           ),
-          const SizedBox(height: 14),
-          OutlinedButton(
-            onPressed: () {
+          const SizedBox(height: 16),
+          AppleTouchFeedback(
+            onTap: () {
               ref.invalidate(availableMenuTypesProvider);
               ref.invalidate(hierarchicalCategoriesProvider);
               ref.invalidate(dishesForBranchStreamProvider);
             },
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.champagneGold,
-              side: const BorderSide(color: AppColors.gold, width: 0.8),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFFE5C068),
+                    Color(0xFFB38927),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(999),
               ),
-            ),
-            child: Text(
-              'Retry',
-              style: GoogleFonts.poppins(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+              child: Text(
+                'Retry',
+                style: AppTypography.sfPro(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF050507),
+                ),
               ),
             ),
           ),
@@ -590,37 +559,31 @@ class _CategoryPillChip extends StatelessWidget {
     return AppleTouchFeedback(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
+        duration: const Duration(milliseconds: 200),
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          gradient: isSelected
-              ? const LinearGradient(
-                  colors: [
-                    Color(0xFFE5C378),
-                    Color(0xFFC79E38),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          color: isSelected ? null : const Color(0xFF141418),
-          borderRadius: BorderRadius.circular(19),
+          color: isSelected
+              ? const Color(0xFFD4AF37).withValues(alpha: 0.16)
+              : const Color(0xFF111114),
+          borderRadius: BorderRadius.circular(100),
           border: Border.all(
             color: isSelected
-                ? AppColors.gold
-                : AppColors.gold.withValues(alpha: 0.22),
-            width: 0.8,
+                ? const Color(0xFFD4AF37).withValues(alpha: 0.5)
+                : Colors.white.withValues(alpha: 0.08),
+            width: 0.5,
           ),
         ),
         child: Center(
           child: Text(
             label,
-            style: GoogleFonts.outfit(
+            style: AppTypography.sfPro(
               fontSize: 11,
-              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-              color: isSelected ? Colors.black : Colors.white,
-              letterSpacing: 1.0,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              color: isSelected
+                  ? const Color(0xFFD4AF37)
+                  : const Color(0xFF8E8E93),
+              letterSpacing: 0.6,
             ),
           ),
         ),
@@ -698,12 +661,6 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
                           fit: BoxFit.cover,
                           placeholder: (_, __) => Container(
                             color: const Color(0xFF1E1E26),
-                            child: const Center(
-                              child: CircularProgressIndicator(
-                                color: AppColors.gold,
-                                strokeWidth: 2,
-                              ),
-                            ),
                           ),
                           errorWidget: (_, __, ___) => Container(
                             color: const Color(0xFF1E1E26),
@@ -750,8 +707,8 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
                           ),
                           child: Text(
                             '${_activeImageIndex + 1}/${images.length}',
-                            style: GoogleFonts.poppins(
-                              color: Colors.white,
+                            style: AppTypography.sfPro(
+                              color: const Color(0xFFF5F5F7),
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
@@ -773,19 +730,21 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
                       Expanded(
                         child: Text(
                           widget.item.name,
-                          style: GoogleFonts.playfairDisplay(
-                            fontSize: 20,
+                          style: AppTypography.sfPro(
+                            fontSize: 21,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            letterSpacing: -0.4,
+                            color: const Color(0xFFF5F5F7),
                           ),
                         ),
                       ),
                       Text(
                         widget.item.displayPrice,
-                        style: GoogleFonts.poppins(
+                        style: AppTypography.sfPro(
                           fontSize: 19,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.champagneGold,
+                          letterSpacing: -0.3,
+                          color: const Color(0xFFD4AF37),
                         ),
                       ),
                     ],
@@ -796,7 +755,7 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
                       children: [
                         Text(
                           widget.item.formattedPrice,
-                          style: GoogleFonts.poppins(
+                          style: AppTypography.sfPro(
                             fontSize: 13,
                             color: AppColors.textHint,
                             decoration: TextDecoration.lineThrough,
@@ -812,7 +771,7 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
                           ),
                           child: Text(
                             '${widget.item.discountPercentage}% OFF',
-                            style: GoogleFonts.poppins(
+                            style: AppTypography.sfPro(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -826,9 +785,9 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
                     const SizedBox(height: 8),
                     Text(
                       widget.item.description,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
+                      style: AppTypography.sfPro(
+                        fontSize: 13.5,
+                        color: const Color(0xFF8E8E93),
                         height: 1.5,
                       ),
                     ),
@@ -837,10 +796,10 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
                     const SizedBox(height: 16),
                     Text(
                       'Options / Sizes',
-                      style: GoogleFonts.poppins(
+                      style: AppTypography.sfPro(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: const Color(0xFFF5F5F7),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -854,10 +813,11 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1E1E26),
-                            borderRadius: BorderRadius.circular(8),
+                            color: const Color(0xFF1A1A1E),
+                            borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: AppColors.gold.withValues(alpha: 0.35),
+                              color: Colors.white.withValues(alpha: 0.08),
+                              width: 0.5,
                             ),
                           ),
                           child: Row(
@@ -865,19 +825,19 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
                             children: [
                               Text(
                                 v.name,
-                                style: GoogleFonts.poppins(
+                                style: AppTypography.sfPro(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
-                                  color: Colors.white,
+                                  color: const Color(0xFFF5F5F7),
                                 ),
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 v.formattedPrice,
-                                style: GoogleFonts.poppins(
+                                style: AppTypography.sfPro(
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.champagneGold,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFFD4AF37),
                                 ),
                               ),
                             ],
@@ -890,10 +850,10 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
                     const SizedBox(height: 14),
                     Text(
                       'Available Extras & Add-ons',
-                      style: GoogleFonts.poppins(
+                      style: AppTypography.sfPro(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: const Color(0xFFF5F5F7),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -907,10 +867,11 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1E1E26),
-                            borderRadius: BorderRadius.circular(8),
+                            color: const Color(0xFF1A1A1E),
+                            borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.1),
+                              color: Colors.white.withValues(alpha: 0.08),
+                              width: 0.5,
                             ),
                           ),
                           child: Row(
@@ -918,18 +879,18 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
                             children: [
                               Text(
                                 a.name,
-                                style: GoogleFonts.poppins(
+                                style: AppTypography.sfPro(
                                   fontSize: 12,
-                                  color: AppColors.textSecondary,
+                                  color: const Color(0xFF8E8E93),
                                 ),
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 '+${a.formattedPrice}',
-                                style: GoogleFonts.poppins(
+                                style: AppTypography.sfPro(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.champagneGold,
+                                  color: const Color(0xFFD4AF37),
                                 ),
                               ),
                             ],
@@ -942,20 +903,27 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
                   SizedBox(
                     width: double.infinity,
                     height: 48,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.gold,
-                        foregroundColor: Colors.black,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                    child: AppleTouchFeedback(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFFE5C068),
+                              Color(0xFFB38927),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(100),
                         ),
-                      ),
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(
-                        'DONE',
-                        style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
+                        child: Center(
+                          child: Text(
+                            'Done',
+                            style: AppTypography.sfPro(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF050507),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -986,49 +954,42 @@ class _MenuBranchSelector extends StatelessWidget {
     return AppleTouchFeedback(
       onTap: () => _showPicker(context),
       child: Container(
-        height: 48,
+        height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFF141418),
-          borderRadius: BorderRadius.circular(16),
+          color: const Color(0xFF111114),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: AppColors.gold.withValues(alpha: 0.35),
-            width: 0.8,
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 0.5,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.3),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
-              Icons.location_on_rounded,
-              color: AppColors.champagneGold,
-              size: 15,
+              CupertinoIcons.location_solid,
+              color: Color(0xFFD4AF37),
+              size: 13,
             ),
             const SizedBox(width: 5),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 82),
               child: Text(
                 selected?.title ?? 'All Sites',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 11.5,
+                style: AppTypography.sfPro(
+                  color: const Color(0xFFF5F5F7),
+                  fontWeight: FontWeight.w500,
+                  fontSize: 12,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             const SizedBox(width: 4),
             const Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: AppColors.champagneGold,
-              size: 16,
+              CupertinoIcons.chevron_down,
+              color: Color(0xFF8E8E93),
+              size: 12,
             ),
           ],
         ),
@@ -1072,17 +1033,18 @@ class _MenuBranchSelector extends StatelessWidget {
                   Row(
                     children: [
                       const Icon(
-                        Icons.location_on_rounded,
-                        color: AppColors.champagneGold,
-                        size: 22,
+                        CupertinoIcons.location_solid,
+                        color: Color(0xFFD4AF37),
+                        size: 20,
                       ),
                       const SizedBox(width: 10),
                       Text(
                         'Select TigerBay Venue',
-                        style: GoogleFonts.playfairDisplay(
+                        style: AppTypography.sfPro(
                           fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.35,
+                          color: const Color(0xFFF5F5F7),
                         ),
                       ),
                     ],
@@ -1179,10 +1141,10 @@ class _VenueOptionCard extends StatelessWidget {
                       Flexible(
                         child: Text(
                           title,
-                          style: GoogleFonts.poppins(
+                          style: AppTypography.sfPro(
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFFF5F5F7),
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1198,7 +1160,7 @@ class _VenueOptionCard extends StatelessWidget {
                             border: Border.all(
                               color: const Color(0xFF22C55E)
                                   .withValues(alpha: 0.45),
-                              width: 0.8,
+                              width: 0.5,
                             ),
                           ),
                           child: Row(
@@ -1215,11 +1177,11 @@ class _VenueOptionCard extends StatelessWidget {
                               const SizedBox(width: 5),
                               Text(
                                 'OPEN',
-                                style: GoogleFonts.outfit(
+                                style: AppTypography.sfPro(
                                   fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                  letterSpacing: 0.8,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFFF5F5F7),
+                                  letterSpacing: 0.6,
                                 ),
                               ),
                             ],
@@ -1231,9 +1193,9 @@ class _VenueOptionCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: GoogleFonts.poppins(
+                    style: AppTypography.sfPro(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: const Color(0xFF8E8E93),
                     ),
                   ),
                 ],
@@ -1241,14 +1203,14 @@ class _VenueOptionCard extends StatelessWidget {
             ),
             if (isSelected)
               Container(
-                width: 28,
-                height: 28,
+                width: 26,
+                height: 26,
                 decoration: const BoxDecoration(
-                  color: AppColors.champagneGold,
+                  color: Color(0xFFD4AF37),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.check_rounded,
+                  CupertinoIcons.checkmark,
                   color: Colors.black,
                   size: 17,
                 ),

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/services/content_cache_service.dart';
 import '../../../data/models/user_model.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/supabase_repository.dart';
@@ -105,7 +106,14 @@ class ProfileStateNotifier extends StateNotifier<ProfileState> {
         _authRepo = authRepo,
         _userId = userId,
         _authStatus = authStatus,
-        super(const ProfileState()) {
+        super(ProfileState(
+          profile: ContentCacheService.getCachedProfile(expectedUserId: userId),
+          loadStatus:
+              ContentCacheService.getCachedProfile(expectedUserId: userId) !=
+                      null
+                  ? ProfileLoadStatus.loaded
+                  : ProfileLoadStatus.idle,
+        )) {
     if (_userId.isNotEmpty) {
       _conditionalLoad();
     }
@@ -124,11 +132,13 @@ class ProfileStateNotifier extends StateNotifier<ProfileState> {
   Future<void> loadProfile() async {
     if (_userId.isEmpty) return;
 
-    state = state.copyWith(
-      isLoading: true,
-      loadStatus: ProfileLoadStatus.loading,
-      clearError: true,
-    );
+    if (state.profile == null || state.profile!.id != _userId) {
+      state = state.copyWith(
+        isLoading: true,
+        loadStatus: ProfileLoadStatus.loading,
+        clearError: true,
+      );
+    }
 
     try {
       // This call internally calls _guardEmailConfirmed(), throwing
@@ -158,6 +168,7 @@ class ProfileStateNotifier extends StateNotifier<ProfileState> {
         return;
       }
 
+      ContentCacheService.cacheProfile(profile);
       state = state.copyWith(
         profile: profile,
         isLoading: false,
@@ -202,6 +213,7 @@ class ProfileStateNotifier extends StateNotifier<ProfileState> {
     try {
       final profile = await _authRepo.getCurrentProfile();
       if (profile != null) {
+        ContentCacheService.cacheProfile(profile);
         state = state.copyWith(
           profile: profile,
           loadStatus: ProfileLoadStatus.loaded,
@@ -312,15 +324,25 @@ final isProfileReadBlockedProvider = Provider<bool>((ref) {
 
 /// Realtime stream of the user's profile — pushes live balance and status
 /// updates. Only emits when email is confirmed; returns empty stream otherwise.
-final userProfileStreamProvider = StreamProvider<UserProfile?>((ref) {
+final userProfileStreamProvider = StreamProvider<UserProfile?>((ref) async* {
   final user = ref.watch(currentUserProvider);
   final authStatus = ref.watch(authStatusProvider);
 
   // Guard: never subscribe to the profile stream during unconfirmed window.
   if (user == null || authStatus == AuthStatus.pendingEmailVerification) {
-    return const Stream.empty();
+    return;
+  }
+
+  final cached = ContentCacheService.getCachedProfile(expectedUserId: user.id);
+  if (cached != null) {
+    yield cached;
   }
 
   final repo = ref.watch(supabaseRepositoryProvider);
-  return repo.watchUserProfile(user.id);
+  await for (final liveProfile in repo.watchUserProfile(user.id)) {
+    if (liveProfile != null) {
+      ContentCacheService.cacheProfile(liveProfile);
+    }
+    yield liveProfile;
+  }
 });

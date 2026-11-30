@@ -42,7 +42,7 @@ class LoyaltyRepository {
         (profileData['strips_balance'] as int?) ?? 0;
 
     if (currentBalance < amount) {
-      throw Exception('Insufficient Strips balance. '
+      throw Exception('Insufficient Stripes balance. '
           'Current: $currentBalance, Required: $amount');
     }
 

@@ -30,10 +30,10 @@ class StripsLedgerEntry {
   bool get isRedeemed =>
       transactionType == 'redeem' || transactionType == 'debit';
 
-  /// Display string: "+X Strips" for earned, "-X Strips" for redeemed.
+  /// Display string: "+X Stripes" for earned, "-X Stripes" for redeemed.
   String get displayAmount {
-    if (isEarned) return '+$amount Strips';
-    return '-$amount Strips';
+    if (isEarned) return '+$amount Stripes';
+    return '-$amount Stripes';
   }
 
   /// Default voucher expiration: 30 days from redemption

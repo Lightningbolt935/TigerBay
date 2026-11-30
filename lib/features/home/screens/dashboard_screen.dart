@@ -111,7 +111,7 @@ class DashboardScreen extends ConsumerWidget {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        'Book a table to earn your first Strips!',
+                                        'Book a table to earn your first Stripes!',
                                         style: GoogleFonts.poppins(
                                           fontSize: 12,
                                           color: AppColors.textHint,
@@ -186,7 +186,7 @@ class _StripsWalletCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'STRIPS WALLET',
+                'STRIPES WALLET',
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -241,7 +241,7 @@ class _StripsWalletCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'STRIPS',
+                  'STRIPES',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,

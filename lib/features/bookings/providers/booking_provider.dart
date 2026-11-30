@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart'; // 💡 FIXED: Adds core infrastructure for debugPrint
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/services/content_cache_service.dart';
 import '../../../data/models/booking_model.dart';
 import '../../../data/repositories/booking_repository.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -7,12 +8,28 @@ import '../../auth/providers/auth_provider.dart';
 final bookingRepositoryProvider =
     Provider<BookingRepository>((ref) => BookingRepository());
 
-// ── User bookings (real-time stream) ──────────────────────────────────────────
+// ── User bookings (real-time stream + instant cache) ──────────────────────────
 
-final userBookingsStreamProvider = StreamProvider<List<BookingModel>>((ref) {
+final userBookingsStreamProvider = StreamProvider<List<BookingModel>>((ref) async* {
   final user = ref.watch(currentUserProvider);
-  if (user == null) return const Stream.empty();
-  return ref.read(bookingRepositoryProvider).watchUserBookings(user.id);
+  if (user == null) return;
+
+  final cached = ContentCacheService.getCachedBookings(user.id);
+  if (cached.isNotEmpty) {
+    yield cached;
+  }
+
+  try {
+    await for (final fresh
+        in ref.read(bookingRepositoryProvider).watchUserBookings(user.id)) {
+      ContentCacheService.cacheBookings(user.id, fresh);
+      yield fresh;
+    }
+  } catch (_) {
+    if (cached.isEmpty) {
+      yield <BookingModel>[];
+    }
+  }
 });
 
 // ── Available slots ───────────────────────────────────────────────────────────

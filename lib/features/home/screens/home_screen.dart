@@ -1,33 +1,65 @@
 import 'dart:async';
+import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:tigerbay_app/core/constants/app_colors.dart';
 import 'package:tigerbay_app/core/constants/app_routes.dart';
+import 'package:tigerbay_app/core/services/content_cache_service.dart';
+import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/data/models/booking_model.dart';
+import 'package:tigerbay_app/features/auth/providers/profile_state_provider.dart';
 import 'package:tigerbay_app/features/bookings/providers/booking_provider.dart';
 import 'package:tigerbay_app/features/home/providers/branch_gallery_provider.dart';
 import 'package:tigerbay_app/features/home/providers/home_provider.dart';
 import 'package:tigerbay_app/features/home/widgets/venue_dashboard_card.dart';
 import 'package:tigerbay_app/features/notifications/providers/user_notifications_provider.dart';
+import 'package:tigerbay_app/features/profile/providers/membership_provider.dart';
 import 'package:tigerbay_app/features/venue/screens/venue_landing_screen.dart';
 import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
+import 'package:tigerbay_app/shared/widgets/tiger_bay_emblem.dart';
 
 /// ═══════════════════════════════════════════════════════════════════════════
-/// TigerBay International — Decluttered Luxury Lounges & Venue Hub
+/// TigerBay International — Apple Obsidian Ultra-Luxury Landing Hub
 /// ═══════════════════════════════════════════════════════════════════════════
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
+
+  static const Color _obsidianBg = Color(0xFF050507);
+  static const Color _ivoryText = Color(0xFFF5F5F7);
+  static const Color _mutedText = Color(0xFF8E8E93);
+  static const Color _champagne = Color(0xFFD4AF37);
+  static const Color _tonalSurface = Color(0xFF111114);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final branchesAsync = ref.watch(branchesProvider);
     final selectedBranch = ref.watch(selectedBranchProvider);
+    final profile = ref.watch(userProfileProvider);
+    final tiersAsync = ref.watch(membershipTiersProvider);
+    final unreadCount = ref.watch(unreadNotificationCountProvider);
+
+    String tierName = 'VIP MEMBER';
+    final tiers =
+        tiersAsync.valueOrNull ?? ContentCacheService.getCachedMembershipTiers();
+    if (profile?.membershipTierId != null && tiers.isNotEmpty) {
+      for (final t in tiers) {
+        if (t.id == profile!.membershipTierId) {
+          tierName = t.name.toUpperCase();
+          break;
+        }
+      }
+    }
+
+    final branchList =
+        branchesAsync.valueOrNull ?? ContentCacheService.getCachedBranches();
+    final effectiveBranches =
+        branchList.isNotEmpty ? branchList : Branch.defaultBranches;
+    final currentVenue = selectedBranch ?? effectiveBranches.first;
 
     // Filter strictly for future upcoming bookings and sort by earliest first
     final bookingsAsync = ref.watch(userBookingsStreamProvider);
@@ -38,73 +70,73 @@ class HomeScreen extends ConsumerWidget {
     final upcomingBooking = upcomingList?.firstOrNull;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF09090B),
+      backgroundColor: _obsidianBg,
       body: SafeArea(
         bottom: false,
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            // ── 1. Top Luxury Brand Bar ─────────────────────────────────────
+            // ── 1. Effortless Black & Gold Club Header ───────────────────────
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Brand Logo + Title
+                    // Softly Blended TigerBay Emblem (No Hard Square Outline)
+                    const TigerBayEmblem(size: 44),
+                    const SizedBox(width: 12),
+                    // Clean Editorial Wordmark + Tappable Gold Status Line
                     Expanded(
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.brandRed
-                                      .withValues(alpha: 0.35),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
+                          Text(
+                            'TigerBay',
+                            style: AppTypography.sfPro(
+                              fontSize: 23,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.6,
+                              color: const Color(0xFFE2231A),
+                              height: 1.08,
                             ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: Image.asset(
-                                'assets/images/tigerbay_logo.png',
-                                width: 34,
-                                height: 34,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.pets,
-                                  size: 26,
-                                  color: AppColors.brandRed,
-                                ),
-                              ),
-                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(width: 10),
-                          Flexible(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                          const SizedBox(height: 3),
+                          AppleTouchFeedback(
+                            onTap: () => context.go(AppRoutes.loyalty),
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
-                                  'TigerBay',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.5,
-                                    color: AppColors.brandRed,
+                                Container(
+                                  width: 5,
+                                  height: 5,
+                                  decoration: const BoxDecoration(
+                                    color: _champagne,
+                                    shape: BoxShape.circle,
                                   ),
-                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                Text(
-                                  'INTERNATIONAL',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 2.2,
-                                    color: AppColors.champagneGold,
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    '$tierName · ${profile?.stripsBalance ?? 0} Stripes',
+                                    style: AppTypography.sfPro(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.6,
+                                      color: _champagne,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
+                                ),
+                                const SizedBox(width: 3),
+                                const Icon(
+                                  CupertinoIcons.chevron_right,
+                                  size: 10,
+                                  color: _champagne,
                                 ),
                               ],
                             ),
@@ -113,182 +145,87 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
 
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
 
-                    // Notification Bell
-                    AppleTouchFeedback(
-                      onTap: () => context.push(AppRoutes.notifications),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF141418),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.12),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Center(
-                          child: Badge(
-                            isLabelVisible:
-                                ref.watch(unreadNotificationCountProvider) > 0,
-                            label: Text(
-                              '${ref.watch(unreadNotificationCountProvider)}',
-                              style: const TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            backgroundColor: AppColors.brandRed,
-                            child: const Icon(
-                              Icons.notifications_outlined,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
-                        ),
-                      ),
+                    // Refined Circular Utility Controls (QR, Alerts, Support Agent)
+                    _TopIconPill(
+                      icon: CupertinoIcons.qrcode,
+                      onTap: () => context.push(AppRoutes.qrDisplay),
                     ),
-
                     const SizedBox(width: 8),
-
-                    // VIP Concierge Support
-                    AppleTouchFeedback(
-                      onTap: () {
-                        final currentVenue = selectedBranch ??
-                            (branchesAsync.valueOrNull?.isNotEmpty == true
-                                ? branchesAsync.valueOrNull!.first
-                                : Branch.defaultBranches.first);
-                        showCustomerSupportModal(context, currentVenue);
-                      },
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF141418),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.gold.withValues(alpha: 0.6),
-                            width: 1.0,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.gold.withValues(alpha: 0.15),
-                              blurRadius: 10,
-                            ),
-                          ],
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.support_agent_rounded,
-                            color: AppColors.champagneGold,
-                            size: 21,
-                          ),
-                        ),
-                      ),
+                    _TopIconPill(
+                      icon: CupertinoIcons.bell,
+                      hasDot: unreadCount > 0,
+                      onTap: () => context.push(AppRoutes.notifications),
+                    ),
+                    const SizedBox(width: 8),
+                    _TopIconPill(
+                      icon: Icons.support_agent_rounded,
+                      onTap: () =>
+                          showCustomerSupportModal(context, currentVenue),
                     ),
                   ],
                 ),
               ),
             ),
 
-            const SliverToBoxAdapter(child: SizedBox(height: 6)),
-
-            // ── 2. Venue Showcase Hero: 3-Image Auto-Sliding Carousel ───────
+            // ── 2. Cinematic Widescreen Venue Showcase ───────────────────────
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: branchesAsync.when(
-                  data: (branchList) {
-                    final currentVenue = selectedBranch ??
-                        (branchList.isNotEmpty ? branchList.first : null);
-                    if (currentVenue == null) return const SizedBox.shrink();
-
-                    return _VenueHeroCarouselCard(
-                      venue: currentVenue,
-                      onSwitchVenue: () => showVenueSelectorSheet(
-                        context,
-                        branches: branchList,
-                        selected: currentVenue,
-                        onSelected: (b) => ref
-                            .read(selectedBranchProvider.notifier)
-                            .changeBranch(b),
-                      ),
-                    );
-                  },
-                  loading: () => Container(
-                    height: 255,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF141418),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _VenueHeroShowcase(
+                  venue: currentVenue,
+                  onSwitchVenue: () => showVenueSelectorSheet(
+                    context,
+                    branches: effectiveBranches,
+                    selected: currentVenue,
+                    onSelected: (b) => ref
+                        .read(selectedBranchProvider.notifier)
+                        .changeBranch(b),
                   ),
-                  error: (_, __) => const SizedBox.shrink(),
                 ),
               ),
             ),
 
-            const SliverToBoxAdapter(child: SizedBox(height: 14)),
+            const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
-            // ── 3. Four Direct Lounge Action Buttons ─────────────────────────
+            // ── 3. Primary Apple Pill CTA + Quiet Concierge Dock ─────────────
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: branchesAsync.when(
-                  data: (branchList) {
-                    final currentVenue = selectedBranch ??
-                        (branchList.isNotEmpty
-                            ? branchList.first
-                            : Branch.defaultBranches.first);
-                    return _FourDirectActionsRow(venue: currentVenue);
-                  },
-                  loading: () => const SizedBox.shrink(),
-                  error: (_, __) => const SizedBox.shrink(),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _EditorialActionCluster(venue: currentVenue),
               ),
             ),
-
-            // ── 4. Upcoming Booking Pass (If active and in the future) ───────
-            if (upcomingBooking != null) ...[
-              const SliverToBoxAdapter(child: SizedBox(height: 16)),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: _UpcomingBookingPass(
-                    booking: upcomingBooking,
-                    onTap: () => context.push(
-                      '${AppRoutes.bookingDetail}/${upcomingBooking.id}',
-                      extra: upcomingBooking,
-                    ),
-                  ),
-                ),
-              ),
-            ],
 
             const SliverToBoxAdapter(child: SizedBox(height: 18)),
 
-            // ── 5. Dynamic Branch Gallery Section (display_order sorted) ────
+            // ── 4. Upcoming Reservation Pass OR Discreet Reservations Link ───
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: branchesAsync.when(
-                  data: (branchList) {
-                    final currentVenue = selectedBranch ??
-                        (branchList.isNotEmpty
-                            ? branchList.first
-                            : Branch.defaultBranches.first);
-                    return _GallerySection(venue: currentVenue);
-                  },
-                  loading: () => const SizedBox.shrink(),
-                  error: (_, __) => const SizedBox.shrink(),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: upcomingBooking != null
+                    ? _UpcomingBookingPass(
+                        booking: upcomingBooking,
+                        onTap: () => context.push(
+                          '${AppRoutes.bookingDetail}/${upcomingBooking.id}',
+                          extra: upcomingBooking,
+                        ),
+                      )
+                    : _QuietReservationsLink(
+                        onTap: () => context.push(AppRoutes.myBookings),
+                      ),
               ),
             ),
 
+            const SliverToBoxAdapter(child: SizedBox(height: 28)),
+
+            // ── 5. Unboxed Editorial Lounge Gallery ──────────────────────────
+            SliverToBoxAdapter(
+              child: _CuratedGallerySection(venue: currentVenue),
+            ),
+
             // Clears floating bottom navigation dock
-            const SliverToBoxAdapter(child: SizedBox(height: 110)),
+            const SliverToBoxAdapter(child: SizedBox(height: 120)),
           ],
         ),
       ),
@@ -296,21 +233,78 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-// ── 3-Image Venue Hero Carousel Card ──────────────────────────────────────────
-class _VenueHeroCarouselCard extends StatefulWidget {
+class _TopIconPill extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool hasDot;
+
+  const _TopIconPill({
+    required this.icon,
+    required this.onTap,
+    this.hasDot = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppleTouchFeedback(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
+      child: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: const Color(0xFF121215),
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 0.5,
+          ),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 17,
+              color: HomeScreen._champagne,
+            ),
+            if (hasDot)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Container(
+                  width: 6,
+                  height: 6,
+                  decoration: const BoxDecoration(
+                    color: HomeScreen._champagne,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Cinematic Full-Bleed Venue Hero ───────────────────────────────────────────
+class _VenueHeroShowcase extends StatefulWidget {
   final Branch venue;
   final VoidCallback onSwitchVenue;
 
-  const _VenueHeroCarouselCard({
+  const _VenueHeroShowcase({
     required this.venue,
     required this.onSwitchVenue,
   });
 
   @override
-  State<_VenueHeroCarouselCard> createState() => _VenueHeroCarouselCardState();
+  State<_VenueHeroShowcase> createState() => _VenueHeroShowcaseState();
 }
 
-class _VenueHeroCarouselCardState extends State<_VenueHeroCarouselCard> {
+class _VenueHeroShowcaseState extends State<_VenueHeroShowcase> {
   late final PageController _pageController;
   int _currentPage = 0;
   Timer? _timer;
@@ -331,7 +325,7 @@ class _VenueHeroCarouselCardState extends State<_VenueHeroCarouselCard> {
       final nextPage = (_currentPage + 1) % images.length;
       _pageController.animateToPage(
         nextPage,
-        duration: const Duration(milliseconds: 600),
+        duration: const Duration(milliseconds: 650),
         curve: Curves.easeInOutCubic,
       );
     });
@@ -355,23 +349,18 @@ class _VenueHeroCarouselCardState extends State<_VenueHeroCarouselCard> {
         ),
       ),
       child: Container(
-        height: 255,
+        height: 248,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: AppColors.gold.withValues(alpha: 0.3),
-            width: 1,
+            color: Colors.white.withValues(alpha: 0.09),
+            width: 0.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.6),
+              color: Colors.black.withValues(alpha: 0.55),
               blurRadius: 24,
               offset: const Offset(0, 10),
-            ),
-            BoxShadow(
-              color: AppColors.gold.withValues(alpha: 0.08),
-              blurRadius: 16,
-              spreadRadius: -2,
             ),
           ],
         ),
@@ -379,7 +368,7 @@ class _VenueHeroCarouselCardState extends State<_VenueHeroCarouselCard> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Auto-sliding 3-Image Gallery
+            // Auto-sliding Gallery Photography
             PageView.builder(
               controller: _pageController,
               itemCount: images.length,
@@ -388,40 +377,42 @@ class _VenueHeroCarouselCardState extends State<_VenueHeroCarouselCard> {
                 return CachedNetworkImage(
                   imageUrl: images[idx],
                   fit: BoxFit.cover,
+                  memCacheWidth: 1080,
+                  fadeInDuration: const Duration(milliseconds: 180),
+                  fadeOutDuration: const Duration(milliseconds: 120),
                   placeholder: (_, __) => Container(
-                    color: const Color(0xFF141418),
-                    child: const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.gold,
-                        strokeWidth: 2,
-                      ),
-                    ),
+                    color: HomeScreen._tonalSurface,
                   ),
                   errorWidget: (_, __, ___) => Container(
-                    color: const Color(0xFF141418),
-                    child: const Icon(Icons.storefront, color: AppColors.gold),
+                    color: HomeScreen._tonalSurface,
+                    child: const Icon(
+                      CupertinoIcons.building_2_fill,
+                      color: HomeScreen._champagne,
+                      size: 32,
+                    ),
                   ),
                 );
               },
             ),
 
-            // Cinematic Vignette Overlay
+            // Cinematic Letterbox Obsidian Vignette
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.black.withValues(alpha: 0.35),
-                    Colors.black.withValues(alpha: 0.1),
-                    Colors.black.withValues(alpha: 0.92),
+                    Colors.black.withValues(alpha: 0.34),
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: 0.72),
+                    const Color(0xFF050507).withValues(alpha: 0.96),
                   ],
-                  stops: const [0.0, 0.38, 1.0],
+                  stops: const [0.0, 0.28, 0.66, 1.0],
                 ),
               ),
             ),
 
-            // Top Floating Bar: Status Pill + Switch Venue Button
+            // Top Frosted Controls: Live Status + Switch Lounge
             Positioned(
               top: 14,
               left: 14,
@@ -432,37 +423,44 @@ class _VenueHeroCarouselCardState extends State<_VenueHeroCarouselCard> {
                   buildLiveStatusPill(widget.venue),
                   AppleTouchFeedback(
                     onTap: widget.onSwitchVenue,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppColors.gold.withValues(alpha: 0.5),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Switch Venue',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.champagneGold,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(100),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.52),
+                            borderRadius: BorderRadius.circular(100),
+                            border: Border.all(
+                              color:
+                                  HomeScreen._champagne.withValues(alpha: 0.32),
+                              width: 0.6,
                             ),
                           ),
-                          const SizedBox(width: 4),
-                          const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: AppColors.champagneGold,
-                            size: 15,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                widget.venue.title,
+                                style: AppTypography.sfPro(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: HomeScreen._ivoryText,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(
+                                CupertinoIcons.chevron_down,
+                                color: HomeScreen._champagne,
+                                size: 12,
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -470,127 +468,102 @@ class _VenueHeroCarouselCardState extends State<_VenueHeroCarouselCard> {
               ),
             ),
 
-            // Bottom Bar: Title, Address, Hours Badge, and 3-Image Indicators
+            // Bottom Cinematic Lower-Third Metadata
             Positioned(
-              bottom: 12,
-              left: 16,
-              right: 16,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              bottom: 16,
+              left: 18,
+              right: 18,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  // Tappable Schedule Micro-Eyebrow
+                  AppleTouchFeedback(
+                    onTap: () =>
+                        showVenueWeeklyHoursModal(context, widget.venue),
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          'Tiger Bay ${widget.venue.title}',
-                          style: GoogleFonts.playfairDisplay(
-                            fontSize: 21,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: 0.4,
+                        Flexible(
+                          child: Text(
+                            'TODAY · ${widget.venue.todayHoursFormatted.toUpperCase()}',
+                            style: AppTypography.sfPro(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 1.4,
+                              color: HomeScreen._champagne,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.location_on_rounded,
-                              size: 13,
-                              color: AppColors.champagneGold,
-                            ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                widget.venue.addressFormatted,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11.5,
-                                  color: Colors.white.withValues(alpha: 0.85),
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        AppleTouchFeedback(
-                          onTap: () =>
-                              showVenueWeeklyHoursModal(context, widget.venue),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 3.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.65),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: AppColors.gold.withValues(alpha: 0.4),
-                                width: 0.8,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.schedule_rounded,
-                                  size: 12,
-                                  color: AppColors.champagneGold,
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  'Hours: ${widget.venue.todayHoursFormatted}',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.white.withValues(alpha: 0.95),
-                                  ),
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  '• Schedule ›',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.champagneGold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          CupertinoIcons.chevron_right,
+                          size: 10,
+                          color: HomeScreen._champagne,
                         ),
                       ],
                     ),
                   ),
 
-                  // Indicator dots
-                  if (images.length > 1)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4, left: 8),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: List.generate(
-                          images.length,
-                          (idx) => AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
-                            margin: const EdgeInsets.only(left: 4),
-                            width: _currentPage == idx ? 16 : 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: _currentPage == idx
-                                  ? AppColors.champagneGold
-                                  : Colors.white54,
-                              borderRadius: BorderRadius.circular(3),
+                  const SizedBox(height: 4),
+
+                  // Cinematic Venue Title
+                  Text(
+                    'TigerBay ${widget.venue.title}',
+                    style: AppTypography.sfPro(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.6,
+                      color: HomeScreen._ivoryText,
+                      height: 1.1,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+
+                  const SizedBox(height: 4),
+
+                  // Quiet Address + Image Indicators Row
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          widget.venue.addressFormatted,
+                          style: AppTypography.sfPro(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.white.withValues(alpha: 0.68),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (images.length > 1) ...[
+                        const SizedBox(width: 12),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: List.generate(
+                            images.length,
+                            (idx) => AnimatedContainer(
+                              duration: const Duration(milliseconds: 250),
+                              margin: const EdgeInsets.only(left: 4),
+                              width: _currentPage == idx ? 16 : 5,
+                              height: 3,
+                              decoration: BoxDecoration(
+                                color: _currentPage == idx
+                                    ? HomeScreen._ivoryText
+                                    : Colors.white.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
+                      ],
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -601,77 +574,227 @@ class _VenueHeroCarouselCardState extends State<_VenueHeroCarouselCard> {
   }
 }
 
-// ── 4 Direct Lounge Actions ───────────────────────────────────────────────────
-class _FourDirectActionsRow extends StatelessWidget {
+// ── Sculpted Apple Pill CTA + Quiet 4-Item Utility Dock ───────────────────────
+class _EditorialActionCluster extends StatelessWidget {
   final Branch venue;
 
-  const _FourDirectActionsRow({required this.venue});
+  const _EditorialActionCluster({required this.venue});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       children: [
-        // 1. Reserve Table
-        Expanded(
-          child: _ActionButton(
-            icon: CupertinoIcons.calendar_today,
-            label: 'Reserve',
-            isPrimary: true,
-            onTap: () => context.push(AppRoutes.booking),
+        // Brushed Champagne Gold Primary Pill CTA (Black & Gold Luxury)
+        AppleTouchFeedback(
+          onTap: () {
+            HapticFeedback.mediumImpact();
+            context.push(AppRoutes.booking);
+          },
+          child: Container(
+            height: 52,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFE5C068),
+                  Color(0xFFD4AF37),
+                  Color(0xFFB38927),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(100),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFD4AF37).withValues(alpha: 0.24),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  CupertinoIcons.calendar,
+                  size: 18,
+                  color: Color(0xFF050507),
+                ),
+                const SizedBox(width: 9),
+                Text(
+                  'Reserve a Table',
+                  style: AppTypography.sfPro(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.25,
+                    color: const Color(0xFF050507),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(width: 6),
-        // 2. Call Reception
-        Expanded(
-          child: _ActionButton(
-            icon: Icons.phone_in_talk_rounded,
-            label: 'Call',
-            onTap: () => launchVenueCall(context, venue),
-          ),
-        ),
-        const SizedBox(width: 6),
-        // 3. WhatsApp Concierge
-        Expanded(
-          child: _ActionButton(
-            icon: Icons.chat_bubble_rounded,
-            label: 'WhatsApp',
-            onTap: () => launchVenueWhatsApp(context, venue),
-          ),
-        ),
-        const SizedBox(width: 6),
-        // 4. Socials (Instagram)
-        Expanded(
-          child: _ActionButton(
-            icon: Icons.camera_alt_rounded,
-            label: 'Socials',
-            onTap: () => launchVenueSocials(context, venue),
-          ),
-        ),
-        const SizedBox(width: 6),
-        // 5. Directions / Map
-        Expanded(
-          child: _ActionButton(
-            icon: Icons.directions_rounded,
-            label: 'Map',
-            onTap: () => launchVenueDirections(context, venue),
-          ),
+
+        const SizedBox(height: 12),
+
+        // Quiet Tonal Utility Dock (Zero Heavy Borders)
+        Row(
+          children: [
+            Expanded(
+              child: _QuietUtilityPill(
+                icon: CupertinoIcons.phone,
+                label: 'Call',
+                onTap: () => launchVenueCall(context, venue),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuietUtilityPill(
+                icon: CupertinoIcons.chat_bubble,
+                label: 'WhatsApp',
+                onTap: () => launchVenueWhatsApp(context, venue),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuietUtilityPill(
+                icon: CupertinoIcons.camera,
+                label: 'Socials',
+                onTap: () => launchVenueSocials(context, venue),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuietUtilityPill(
+                icon: CupertinoIcons.location,
+                label: 'Directions',
+                onTap: () => launchVenueDirections(context, venue),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-class _ActionButton extends StatelessWidget {
+class _QuietUtilityPill extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final bool isPrimary;
 
-  const _ActionButton({
+  const _QuietUtilityPill({
     required this.icon,
     required this.label,
     required this.onTap,
-    this.isPrimary = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppleTouchFeedback(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              color: const Color(0xFF111114),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: HomeScreen._champagne.withValues(alpha: 0.24),
+                width: 0.6,
+              ),
+            ),
+            child: Icon(
+              icon,
+              size: 19,
+              color: HomeScreen._champagne,
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            label,
+            style: AppTypography.sfPro(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              color: Colors.white.withValues(alpha: 0.80),
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Quiet Unboxed Reservations Entry ──────────────────────────────────────────
+class _QuietReservationsLink extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _QuietReservationsLink({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppleTouchFeedback(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+        child: Row(
+          children: [
+            const Icon(
+              CupertinoIcons.ticket,
+              size: 16,
+              color: HomeScreen._champagne,
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                'My Reservations',
+                style: AppTypography.sfPro(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: HomeScreen._ivoryText,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'View All',
+              style: AppTypography.sfPro(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w400,
+                color: HomeScreen._mutedText,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(
+              CupertinoIcons.chevron_right,
+              size: 13,
+              color: HomeScreen._mutedText,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Upcoming Booking Pass (Apple Wallet Minimalism) ───────────────────────────
+class _UpcomingBookingPass extends StatelessWidget {
+  final BookingModel booking;
+  final VoidCallback onTap;
+
+  const _UpcomingBookingPass({
+    required this.booking,
+    required this.onTap,
   });
 
   @override
@@ -679,56 +802,80 @@ class _ActionButton extends StatelessWidget {
     return AppleTouchFeedback(
       onTap: onTap,
       child: Container(
-        height: 50,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          gradient: isPrimary
-              ? const LinearGradient(
-                  colors: [
-                    Color(0xFFE5C378),
-                    Color(0xFFC79E38),
-                    Color(0xFFA17C18),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          color: isPrimary ? null : const Color(0xFF141418),
-          borderRadius: BorderRadius.circular(15),
+          color: HomeScreen._tonalSurface,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isPrimary
-                ? AppColors.gold
-                : AppColors.gold.withValues(alpha: 0.28),
-            width: 0.8,
+            color: HomeScreen._champagne.withValues(alpha: 0.25),
+            width: 0.6,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isPrimary
-                  ? AppColors.gold.withValues(alpha: 0.3)
-                  : Colors.black.withValues(alpha: 0.4),
-              blurRadius: isPrimary ? 12 : 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Row(
           children: [
-            Icon(
-              icon,
-              size: 16,
-              color: isPrimary ? Colors.black : AppColors.champagneGold,
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: GoogleFonts.outfit(
-                fontSize: 11,
-                fontWeight: isPrimary ? FontWeight.w800 : FontWeight.w600,
-                color: isPrimary ? Colors.black : Colors.white,
-                letterSpacing: 0.5,
+            Container(
+              width: 3,
+              height: 40,
+              decoration: BoxDecoration(
+                color: HomeScreen._champagne,
+                borderRadius: BorderRadius.circular(2),
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        'CONFIRMED',
+                        style: AppTypography.sfPro(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                          color: AppColors.success,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          booking.branchName,
+                          style: AppTypography.sfPro(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            color: HomeScreen._champagne,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${booking.formattedDate} at ${booking.formattedTime}',
+                    style: AppTypography.sfPro(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.3,
+                      color: HomeScreen._ivoryText,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    '${booking.guestCount} Guests · Tap for reservation pass',
+                    style: AppTypography.sfPro(
+                      fontSize: 12,
+                      color: HomeScreen._mutedText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              CupertinoIcons.chevron_right,
+              color: HomeScreen._mutedText,
+              size: 15,
             ),
           ],
         ),
@@ -737,116 +884,119 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
-// ── Dynamic Branch Gallery Section (Per-Branch & Display-Order Sorted) ────────
-class _GallerySection extends ConsumerWidget {
+// ── Unboxed Curated Editorial Gallery ─────────────────────────────────────────
+class _CuratedGallerySection extends ConsumerWidget {
   final Branch venue;
 
-  const _GallerySection({required this.venue});
+  const _CuratedGallerySection({required this.venue});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final galleryAsync = ref.watch(branchGalleryProvider(venue.id));
+    final items = galleryAsync.valueOrNull ??
+        ContentCacheService.getCachedGallery(venue.id);
 
-    return galleryAsync.when(
-      loading: () => Container(
-        height: 250,
-        decoration: BoxDecoration(
-          color: const Color(0xFF141418),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08),
-            width: 0.8,
-          ),
-        ),
-        child: const Center(
-          child: CircularProgressIndicator(
-            color: AppColors.gold,
-            strokeWidth: 2,
-          ),
-        ),
-      ),
-      error: (_, __) => const SizedBox.shrink(),
-      data: (items) {
-        if (items.isEmpty) {
-          return const SizedBox.shrink();
-        }
-
-        final cards = items
-            .map(
-              (item) => _GalleryCardData(
-                title: item.title,
-                subtitle: item.subtitle,
-                badge: item.category,
-                imageUrl: item.imageUrl,
-              ),
-            )
-            .toList();
-
-        return Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF141418),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
-              width: 0.8,
+    if (items.isEmpty) {
+      if (galleryAsync.isLoading) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Container(
+            height: 220,
+            decoration: BoxDecoration(
+              color: HomeScreen._tonalSurface,
+              borderRadius: BorderRadius.circular(22),
             ),
           ),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        );
+      }
+      return const SizedBox.shrink();
+    }
+
+    final cards = items
+        .map(
+          (item) => _GalleryCardData(
+            title: item.title,
+            subtitle: item.subtitle,
+            badge: item.category,
+            imageUrl: item.imageUrl,
+          ),
+        )
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.photo_library_outlined,
-                          color: AppColors.champagneGold,
-                          size: 16,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'GALLERY',
-                          style: GoogleFonts.outfit(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 2.0,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'THE ATMOSPHERE',
+                    style: AppTypography.sfPro(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.6,
+                      color: HomeScreen._champagne,
                     ),
-                    Text(
-                      'Moments & Ambiance',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.champagneGold,
-                      ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Inside TigerBay',
+                    style: AppTypography.sfPro(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
+                      color: HomeScreen._ivoryText,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: 210,
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: cards.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
-                  itemBuilder: (context, idx) =>
-                      _GalleryPhotoCard(card: cards[idx]),
+              AppleTouchFeedback(
+                onTap: () => context.go(AppRoutes.whatsOn),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        "What's On",
+                        style: AppTypography.sfPro(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: HomeScreen._mutedText,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        CupertinoIcons.chevron_right,
+                        size: 13,
+                        color: HomeScreen._mutedText,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-        );
-      },
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 268,
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: cards.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, idx) => _GalleryPhotoCard(card: cards[idx]),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -875,14 +1025,10 @@ class _GalleryPhotoCard extends StatelessWidget {
     return AppleTouchFeedback(
       onTap: () => _showPhotoDetailModal(context, card),
       child: Container(
-        width: 195,
+        width: 215,
         decoration: BoxDecoration(
-          color: const Color(0xFF1A1A20),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08),
-            width: 0.8,
-          ),
+          color: HomeScreen._tonalSurface,
+          borderRadius: BorderRadius.circular(22),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -891,85 +1037,74 @@ class _GalleryPhotoCard extends StatelessWidget {
               child: CachedNetworkImage(
                 imageUrl: card.imageUrl,
                 fit: BoxFit.cover,
+                memCacheWidth: 640,
+                fadeInDuration: const Duration(milliseconds: 180),
+                fadeOutDuration: const Duration(milliseconds: 120),
                 placeholder: (_, __) => Container(
-                  color: const Color(0xFF18181E),
-                  child: const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.gold,
-                      strokeWidth: 2,
-                    ),
-                  ),
+                  color: HomeScreen._tonalSurface,
                 ),
                 errorWidget: (_, __, ___) => Container(
-                  color: const Color(0xFF18181E),
+                  color: HomeScreen._tonalSurface,
                   child: const Icon(
-                    Icons.image_not_supported_rounded,
-                    color: Colors.white30,
+                    CupertinoIcons.photo,
+                    color: Colors.white24,
                   ),
                 ),
               ),
             ),
             Positioned.fill(
-              child: Container(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.black.withValues(alpha: 0.15),
-                      Colors.black.withValues(alpha: 0.85),
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.86),
                     ],
+                    stops: const [0.45, 1.0],
                   ),
                 ),
               ),
             ),
-            if (card.badge.isNotEmpty)
-              Positioned(
-                top: 10,
-                left: 10,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.7),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    card.badge,
-                    style: GoogleFonts.outfit(
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                      color: AppColors.champagneGold,
-                    ),
-                  ),
-                ),
-              ),
             Positioned(
-              bottom: 12,
-              left: 12,
-              right: 12,
+              bottom: 16,
+              left: 16,
+              right: 16,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (card.badge.isNotEmpty) ...[
+                    Text(
+                      card.badge,
+                      style: AppTypography.sfPro(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.2,
+                        color: HomeScreen._champagne,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
                   Text(
                     card.title,
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                    style: AppTypography.sfPro(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.3,
+                      color: HomeScreen._ivoryText,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (card.subtitle.isNotEmpty) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       card.subtitle,
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        color: Colors.white70,
+                      style: AppTypography.sfPro(
+                        fontSize: 11.5,
+                        color: Colors.white.withValues(alpha: 0.68),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -987,15 +1122,15 @@ class _GalleryPhotoCard extends StatelessWidget {
 
 void _showPhotoDetailModal(BuildContext context, _GalleryCardData card) {
   HapticFeedback.lightImpact();
-  showModalBottomSheet(
+  showModalBottomSheet<void>(
     context: context,
-    backgroundColor: const Color(0xFF141418),
+    backgroundColor: const Color(0xFF121215),
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
     builder: (ctx) => SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1005,65 +1140,69 @@ void _showPhotoDetailModal(BuildContext context, _GalleryCardData card) {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(20),
               child: CachedNetworkImage(
                 imageUrl: card.imageUrl,
-                height: 200,
+                height: 220,
                 width: double.infinity,
                 fit: BoxFit.cover,
+                memCacheWidth: 900,
+                fadeInDuration: const Duration(milliseconds: 180),
+                placeholder: (_, __) => Container(
+                  height: 220,
+                  color: HomeScreen._tonalSurface,
+                ),
+                errorWidget: (_, __, ___) => Container(
+                  height: 220,
+                  color: HomeScreen._tonalSurface,
+                  child: const Icon(
+                    CupertinoIcons.photo,
+                    color: Colors.white24,
+                  ),
+                ),
               ),
             ),
             if (card.badge.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppColors.gold.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      card.badge,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.gold,
-                      ),
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 16),
+              Text(
+                card.badge,
+                style: AppTypography.sfPro(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.4,
+                  color: HomeScreen._champagne,
+                ),
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               card.title,
-              style: GoogleFonts.playfairDisplay(
-                fontSize: 18,
+              style: AppTypography.sfPro(
+                fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                letterSpacing: -0.4,
+                color: HomeScreen._ivoryText,
               ),
             ),
             if (card.subtitle.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
                 card.subtitle,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                  height: 1.4,
+                style: AppTypography.sfPro(
+                  fontSize: 14,
+                  color: HomeScreen._mutedText,
+                  height: 1.45,
                 ),
               ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
           ],
         ),
       ),
@@ -1071,128 +1210,7 @@ void _showPhotoDetailModal(BuildContext context, _GalleryCardData card) {
   );
 }
 
-// ── Upcoming Booking Pass ─────────────────────────────────────────────────────
-class _UpcomingBookingPass extends StatelessWidget {
-  final BookingModel booking;
-  final VoidCallback onTap;
-
-  const _UpcomingBookingPass({
-    required this.booking,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AppleTouchFeedback(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: const Color(0xFF141418),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: AppColors.gold.withValues(alpha: 0.35),
-            width: 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.gold.withValues(alpha: 0.08),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.gold.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.gold.withValues(alpha: 0.25),
-                ),
-              ),
-              child: const Icon(
-                CupertinoIcons.calendar_today,
-                color: AppColors.champagneGold,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.success.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          'CONFIRMED TABLE',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.6,
-                            color: AppColors.success,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          booking.branchName,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.champagneGold,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${booking.formattedDate} at ${booking.formattedTime}',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${booking.guestCount} Guests • Tap for Pass & Details',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              CupertinoIcons.chevron_forward,
-              color: AppColors.champagneGold,
-              size: 16,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Venue Selector Bottom Sheet ───────────────────────────────────────────────
+// ── Apple-Style Venue Selector Bottom Sheet ───────────────────────────────────
 void showVenueSelectorSheet(
   BuildContext context, {
   required List<Branch> branches,
@@ -1201,7 +1219,7 @@ void showVenueSelectorSheet(
 }) {
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: const Color(0xFF141418),
+    backgroundColor: const Color(0xFF121215),
     barrierColor: Colors.black.withValues(alpha: 0.8),
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
@@ -1216,7 +1234,7 @@ void showVenueSelectorSheet(
           children: [
             Center(
               child: Container(
-                width: 38,
+                width: 36,
                 height: 4,
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.2),
@@ -1224,26 +1242,27 @@ void showVenueSelectorSheet(
                 ),
               ),
             ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                const Icon(
-                  CupertinoIcons.location_solid,
-                  color: AppColors.champagneGold,
-                  size: 18,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Select TigerBay Venue',
-                  style: GoogleFonts.playfairDisplay(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+            const SizedBox(height: 20),
+            Text(
+              'LOUNGES',
+              style: AppTypography.sfPro(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.6,
+                color: HomeScreen._champagne,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 4),
+            Text(
+              'Select a TigerBay Venue',
+              style: AppTypography.sfPro(
+                color: HomeScreen._ivoryText,
+                fontSize: 21,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.5,
+              ),
+            ),
+            const SizedBox(height: 18),
             Flexible(
               child: ListView.separated(
                 shrinkWrap: true,
@@ -1255,24 +1274,25 @@ void showVenueSelectorSheet(
                   final bool isSelected = selected?.id == b.id;
                   return AppleTouchFeedback(
                     onTap: () {
+                      HapticFeedback.selectionClick();
                       onSelected(b);
                       Navigator.pop(sheetCtx);
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: 14,
+                        vertical: 15,
                       ),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.gold.withValues(alpha: 0.14)
-                            : const Color(0xFF1A1A22),
+                            ? HomeScreen._champagne.withValues(alpha: 0.12)
+                            : const Color(0xFF1A1A1E),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isSelected
-                              ? AppColors.gold
-                              : Colors.white.withValues(alpha: 0.08),
-                          width: isSelected ? 1.5 : 0.8,
+                              ? HomeScreen._champagne.withValues(alpha: 0.5)
+                              : Colors.white.withValues(alpha: 0.06),
+                          width: isSelected ? 1.0 : 0.5,
                         ),
                       ),
                       child: Row(
@@ -1287,14 +1307,13 @@ void showVenueSelectorSheet(
                                     Flexible(
                                       child: Text(
                                         b.title,
-                                        style: GoogleFonts.poppins(
-                                          color: isSelected
-                                              ? Colors.white
-                                              : AppColors.textPrimary,
+                                        style: AppTypography.sfPro(
+                                          color: HomeScreen._ivoryText,
                                           fontWeight: isSelected
-                                              ? FontWeight.w700
+                                              ? FontWeight.w600
                                               : FontWeight.w500,
-                                          fontSize: 15,
+                                          fontSize: 16,
+                                          letterSpacing: -0.2,
                                         ),
                                       ),
                                     ),
@@ -1303,14 +1322,14 @@ void showVenueSelectorSheet(
                                   ],
                                 ),
                                 if (b.city != null && b.city!.isNotEmpty) ...[
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: 3),
                                   Text(
                                     b.city!,
-                                    style: GoogleFonts.poppins(
+                                    style: AppTypography.sfPro(
                                       color: isSelected
-                                          ? AppColors.champagneGold
-                                          : AppColors.textSecondary,
-                                      fontSize: 12,
+                                          ? HomeScreen._champagne
+                                          : HomeScreen._mutedText,
+                                      fontSize: 12.5,
                                     ),
                                   ),
                                 ],
@@ -1318,18 +1337,10 @@ void showVenueSelectorSheet(
                             ),
                           ),
                           if (isSelected)
-                            Container(
-                              width: 22,
-                              height: 22,
-                              decoration: const BoxDecoration(
-                                color: AppColors.gold,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.check_rounded,
-                                color: Colors.black,
-                                size: 14,
-                              ),
+                            const Icon(
+                              CupertinoIcons.checkmark_circle_fill,
+                              color: HomeScreen._champagne,
+                              size: 20,
                             ),
                         ],
                       ),

@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:tigerbay_app/core/constants/app_colors.dart';
 import 'package:tigerbay_app/core/constants/app_routes.dart';
+import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/core/services/stripe_service.dart';
 import 'package:tigerbay_app/data/models/membership_tier_model.dart';
 import 'package:tigerbay_app/features/auth/providers/auth_provider.dart';
@@ -13,6 +13,7 @@ import 'package:tigerbay_app/features/auth/providers/profile_state_provider.dart
 import 'package:tigerbay_app/features/profile/providers/membership_provider.dart';
 import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
 import 'package:tigerbay_app/shared/widgets/luxury_celebration_dialog.dart';
+import 'package:tigerbay_app/shared/widgets/tiger_bay_emblem.dart';
 
 /// ═══════════════════════════════════════════════════════════════════════════
 /// TigerBay International — Membership Paywall Screen
@@ -84,7 +85,7 @@ class _MembershipPaywallScreenState
           SnackBar(
             content: Text(
               'Payment cancelled. No charge was made.',
-              style: GoogleFonts.poppins(fontSize: 14, color: Colors.white),
+              style: AppTypography.sfPro(fontSize: 14, color: Colors.white),
             ),
             backgroundColor: AppColors.textSecondary,
             behavior: SnackBarBehavior.floating,
@@ -101,7 +102,7 @@ class _MembershipPaywallScreenState
           SnackBar(
             content: Text(
               paymentResult.error ?? 'Payment failed. Please try again.',
-              style: GoogleFonts.poppins(fontSize: 14, color: Colors.white),
+              style: AppTypography.sfPro(fontSize: 14, color: Colors.white),
             ),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
@@ -143,7 +144,7 @@ class _MembershipPaywallScreenState
           badgeText: 'VIP Status Unlocked',
           primaryButtonText: 'ENTER TIGERBAY LOUNGE',
           benefits: [
-            '${tier.stripsPerBooking} Strips awarded on every table reservation',
+            '${tier.stripsPerBooking} Stripes awarded on every table reservation',
             'Priority table reservations and VIP lounge entry',
             'Exclusive invitations to private member events & tastings',
           ],
@@ -160,7 +161,7 @@ class _MembershipPaywallScreenState
           SnackBar(
             content: Text(
               error ?? 'Could not activate membership. Please try again.',
-              style: GoogleFonts.poppins(fontSize: 14, color: Colors.white),
+              style: AppTypography.sfPro(fontSize: 14, color: Colors.white),
             ),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
@@ -177,7 +178,7 @@ class _MembershipPaywallScreenState
           SnackBar(
             content: Text(
               'Payment error: ${e.toString()}',
-              style: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
+              style: AppTypography.sfPro(fontSize: 13, color: Colors.white),
             ),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
@@ -201,7 +202,7 @@ class _MembershipPaywallScreenState
     final bool isBusy = _isProcessing || activationState.isProcessing;
 
     return PopScope(
-      canPop: false,
+      canPop: isMembershipActive && !isMembershipExpired,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _handleBack();
       },
@@ -226,18 +227,18 @@ class _MembershipPaywallScreenState
                     const SizedBox(height: 16),
                     Text(
                       'Could not load membership tiers',
-                      style: GoogleFonts.poppins(
+                      style: AppTypography.sfPro(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: const Color(0xFFF5F5F7),
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       '$err',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
+                      style: AppTypography.sfPro(
+                        fontSize: 12.5,
+                        color: const Color(0xFF8E8E93),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -246,10 +247,10 @@ class _MembershipPaywallScreenState
                       onPressed: () => ref.invalidate(membershipTiersProvider),
                       child: Text(
                         'Retry',
-                        style: GoogleFonts.poppins(
+                        style: AppTypography.sfPro(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.gold,
+                          color: const Color(0xFFD4AF37),
                         ),
                       ),
                     ),
@@ -262,9 +263,9 @@ class _MembershipPaywallScreenState
                 return Center(
                   child: Text(
                     'No membership tiers available',
-                    style: GoogleFonts.poppins(
+                    style: AppTypography.sfPro(
                       fontSize: 15,
-                      color: AppColors.textSecondary,
+                      color: const Color(0xFF8E8E93),
                     ),
                   ),
                 );
@@ -319,32 +320,39 @@ class _MembershipPaywallScreenState
                   const SizedBox(height: 24),
 
                   // ── Title ────────────────────────────────────────────────
-                  Text(
-                    isMembershipExpired
-                        ? 'MEMBERSHIP EXPIRED'
-                        : isMembershipActive
-                            ? 'MANAGE YOUR MEMBERSHIP'
-                            : 'CHOOSE YOUR MEMBERSHIP',
-                    style: GoogleFonts.poppins(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: isMembershipExpired
-                          ? AppColors.champagneGold
-                          : AppColors.textPrimary,
-                      letterSpacing: 2,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(
+                      isMembershipExpired
+                          ? 'Membership Expired'
+                          : isMembershipActive
+                              ? 'Manage Membership'
+                              : 'Choose Membership',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.sfPro(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.4,
+                        color: isMembershipExpired
+                            ? const Color(0xFFD4AF37)
+                            : const Color(0xFFF5F5F7),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    isMembershipExpired
-                        ? 'Your club membership has expired. Renew your plan below to restore access.'
-                        : isMembershipActive
-                            ? 'Renew your current plan or upgrade to a higher tier'
-                            : 'Unlock exclusive rewards across every TigerBay venue',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
+                    child: Text(
+                      isMembershipExpired
+                          ? 'Your club membership has expired. Renew your plan below to restore access.'
+                          : isMembershipActive
+                              ? 'Renew your current plan or upgrade to a higher tier'
+                              : 'Unlock exclusive rewards across every TigerBay lounge',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.sfPro(
+                        fontSize: 13.5,
+                        color: const Color(0xFF8E8E93),
+                      ),
                     ),
                   ),
 
@@ -398,52 +406,74 @@ class _MembershipPaywallScreenState
                     child: SizedBox(
                       width: double.infinity,
                       height: 54,
-                      child: ElevatedButton(
-                        onPressed: isBusy || isDowngrade
+                      child: AppleTouchFeedback(
+                        onTap: isBusy || isDowngrade
                             ? null
                             : () => _activateMembership(selectedTier),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: isDowngrade
-                              ? AppColors.surfaceLight
-                              : AppColors.gold,
-                          disabledBackgroundColor: isDowngrade
-                              ? AppColors.surfaceLight
-                              : AppColors.gold.withValues(alpha: 0.4),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: isBusy
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  if (isDowngrade) ...[
-                                    const Icon(Icons.lock_outline_rounded,
-                                        size: 16, color: AppColors.textHint),
-                                    const SizedBox(width: 8),
-                                  ],
-                                  Text(
-                                    ctaLabel,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDowngrade
-                                          ? AppColors.textHint
-                                          : Colors.white,
-                                      letterSpacing: 1,
-                                    ),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: isDowngrade
+                                ? null
+                                : LinearGradient(
+                                    colors: isBusy
+                                        ? [
+                                            const Color(0xFFD4AF37)
+                                                .withValues(alpha: 0.45),
+                                            const Color(0xFFB38927)
+                                                .withValues(alpha: 0.45),
+                                          ]
+                                        : const [
+                                            Color(0xFFE5C068),
+                                            Color(0xFFD4AF37),
+                                            Color(0xFFB38927),
+                                          ],
                                   ),
-                                ],
-                              ),
+                            color: isDowngrade ? const Color(0xFF16161B) : null,
+                            borderRadius: BorderRadius.circular(999),
+                            boxShadow: isDowngrade
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: const Color(0xFFD4AF37)
+                                          .withValues(alpha: 0.25),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                          ),
+                          child: Center(
+                            child: isBusy
+                                ? const CupertinoActivityIndicator(
+                                    color: Color(0xFF050507),
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      if (isDowngrade) ...[
+                                        const Icon(CupertinoIcons.lock,
+                                            size: 16,
+                                            color: Color(0xFF8E8E93)),
+                                        const SizedBox(width: 8),
+                                      ],
+                                      Flexible(
+                                        child: Text(
+                                          ctaLabel,
+                                          style: AppTypography.sfPro(
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: isDowngrade
+                                                ? const Color(0xFF8E8E93)
+                                                : const Color(0xFF050507),
+                                            letterSpacing: 0.2,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -463,52 +493,32 @@ class _MembershipPaywallScreenState
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
-          // ── Visible Luxury Back Button ────────────────────────────────────
+          // ── Apple Obsidian Circular Back Button ──────────────────────────
           AppleTouchFeedback(
             onTap: _handleBack,
             child: Container(
               key: const ValueKey('paywall_back_button'),
-              width: 40,
-              height: 40,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
+                color: const Color(0xFF111114),
+                shape: BoxShape.circle,
                 border: Border.all(
                   color: Colors.white.withValues(alpha: 0.12),
-                  width: 1,
+                  width: 0.5,
                 ),
               ),
               child: const Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: Colors.white,
-                size: 18,
+                CupertinoIcons.chevron_back,
+                color: Color(0xFFF5F5F7),
+                size: 17,
               ),
             ),
           ),
           const SizedBox(width: 12),
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              color: AppColors.brandBlack,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.brandRed.withValues(alpha: 0.2),
-                  blurRadius: 16,
-                ),
-              ],
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Image.asset(
-              'assets/images/tigerbay_logo.png',
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const Icon(
-                Icons.local_fire_department_rounded,
-                color: AppColors.brandRed,
-                size: 24,
-              ),
-            ),
+          const TigerBayEmblem(
+            size: 40,
+            fallbackIcon: CupertinoIcons.flame_fill,
           ),
           const SizedBox(width: 12),
           Column(
@@ -516,20 +526,20 @@ class _MembershipPaywallScreenState
             children: [
               Text(
                 'TigerBay',
-                style: GoogleFonts.poppins(
-                  fontSize: 20,
+                style: AppTypography.sfPro(
+                  fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.brandRed,
-                  letterSpacing: 2,
+                  color: const Color(0xFFE2231A),
+                  letterSpacing: -0.3,
                 ),
               ),
               Text(
-                'INTERNATIONAL',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
+                'PRIVILEGE CLUB',
+                style: AppTypography.sfPro(
+                  fontSize: 9.5,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.gold,
-                  letterSpacing: 4,
+                  color: const Color(0xFFD4AF37),
+                  letterSpacing: 1.8,
                 ),
               ),
             ],
@@ -558,22 +568,23 @@ class _MembershipPaywallScreenState
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isExpired ? const Color(0xFF1E1315) : null,
-          gradient: isExpired ? null : AppColors.goldGradient,
-          borderRadius: BorderRadius.circular(14),
-          border: isExpired
-              ? Border.all(
-                  color: AppColors.brandRed.withValues(alpha: 0.5), width: 1)
-              : null,
+          color: isExpired ? const Color(0xFF1C1214) : const Color(0xFF111114),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isExpired
+                ? AppColors.brandRed.withValues(alpha: 0.45)
+                : const Color(0xFFD4AF37).withValues(alpha: 0.35),
+            width: 0.6,
+          ),
         ),
         child: Row(
           children: [
             Icon(
               isExpired
                   ? CupertinoIcons.exclamationmark_circle_fill
-                  : Icons.workspace_premium,
-              color: isExpired ? AppColors.brandRed : Colors.black,
-              size: 20,
+                  : CupertinoIcons.checkmark_seal_fill,
+              color: isExpired ? AppColors.brandRed : const Color(0xFFD4AF37),
+              size: 19,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -582,23 +593,21 @@ class _MembershipPaywallScreenState
                 children: [
                   Text(
                     isExpired
-                        ? 'PREVIOUS PLAN — ${tier.name.toUpperCase()}'
-                        : 'CURRENT PLAN — ${tier.name.toUpperCase()}',
-                    style: GoogleFonts.poppins(
+                        ? 'PREVIOUS PLAN · ${tier.name.toUpperCase()}'
+                        : 'CURRENT PLAN · ${tier.name.toUpperCase()}',
+                    style: AppTypography.sfPro(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: isExpired ? Colors.white : Colors.black,
-                      letterSpacing: 0.8,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFFF5F5F7),
+                      letterSpacing: 0.6,
                     ),
                   ),
                   if (expiryText != null)
                     Text(
                       expiryText,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        color: isExpired
-                            ? AppColors.textSecondary
-                            : Colors.black.withValues(alpha: 0.7),
+                      style: AppTypography.sfPro(
+                        fontSize: 11.5,
+                        color: const Color(0xFF8E8E93),
                       ),
                     ),
                 ],
@@ -638,17 +647,19 @@ class _TierCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        color: const Color(0xFF111114),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: isSelected ? AppColors.gold : AppColors.border,
-          width: isSelected ? 1.2 : 1,
+          color: isSelected
+              ? const Color(0xFFD4AF37).withValues(alpha: 0.55)
+              : Colors.white.withValues(alpha: 0.08),
+          width: isSelected ? 0.8 : 0.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: 0.4),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -663,28 +674,32 @@ class _TierCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   tier.name,
-                  style: GoogleFonts.poppins(
+                  style: AppTypography.sfPro(
                     fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.gold,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.35,
+                    color: const Color(0xFFD4AF37),
                   ),
                 ),
               ),
               if (isCurrentTier)
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.gold, width: 1),
+                    color: const Color(0xFFD4AF37).withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.45),
+                      width: 0.5,
+                    ),
                   ),
                   child: Text(
                     'CURRENT PLAN',
-                    style: GoogleFonts.poppins(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.gold,
+                    style: AppTypography.sfPro(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFFD4AF37),
                       letterSpacing: 0.6,
                     ),
                   ),
@@ -700,44 +715,49 @@ class _TierCard extends StatelessWidget {
             children: [
               Text(
                 tier.formattedPrice,
-                style: GoogleFonts.poppins(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                style: AppTypography.sfPro(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.6,
+                  color: const Color(0xFFF5F5F7),
                 ),
               ),
               const SizedBox(width: 4),
               Text(
                 '/month',
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
+                style: AppTypography.sfPro(
+                  fontSize: 13.5,
+                  color: const Color(0xFF8E8E93),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
 
           // ── Strips Rate ──────────────────────────────────────────────
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.gold),
+              color: const Color(0xFFD4AF37).withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: const Color(0xFFD4AF37).withValues(alpha: 0.35),
+                width: 0.5,
+              ),
             ),
             child: Text(
               tier.stripsRateDescription,
-              style: GoogleFonts.poppins(
+              style: AppTypography.sfPro(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.gold,
-                letterSpacing: 0.8,
+                color: const Color(0xFFD4AF37),
+                letterSpacing: 0.6,
               ),
             ),
           ),
 
           const SizedBox(height: 16),
-          Divider(color: AppColors.border.withValues(alpha: 0.5), height: 1),
+          Divider(color: Colors.white.withValues(alpha: 0.08), height: 1),
           const SizedBox(height: 16),
 
           // ── Benefits List ────────────────────────────────────────────
@@ -751,18 +771,18 @@ class _TierCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Icon(
-                      Icons.check_circle,
-                      size: 18,
-                      color: AppColors.gold,
+                      CupertinoIcons.checkmark_circle_fill,
+                      size: 17,
+                      color: Color(0xFFD4AF37),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         tier.benefits[index],
-                        style: GoogleFonts.poppins(
+                        style: AppTypography.sfPro(
                           fontSize: 14,
-                          color: AppColors.textPrimary,
-                          height: 1.3,
+                          color: const Color(0xFFF5F5F7),
+                          height: 1.35,
                         ),
                       ),
                     ),

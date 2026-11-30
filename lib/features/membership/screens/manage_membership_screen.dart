@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:tigerbay_app/core/constants/app_routes.dart';
+import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/data/models/membership_tier_model.dart';
 import 'package:tigerbay_app/data/models/user_model.dart';
 import 'package:tigerbay_app/features/auth/providers/profile_state_provider.dart';
@@ -33,11 +34,11 @@ class _ManageMembershipScreenState
   bool _isSubmitting = false;
   bool _isPrivilegesExpanded = false;
 
-  static const _bg = Color(0xFF09090B);
+  static const _bg = Color(0xFF050507);
   static const _gold = Color(0xFFD4AF37);
-  static const _goldLight = Color(0xFFE8C55A);
-  static const _card = Color(0xFF141418);
-  static const _cardBorder = Color(0x1FFFFFFF);
+  static const _goldLight = Color(0xFFE5C068);
+  static const _card = Color(0xFF111114);
+  static const _cardBorder = Color(0x14FFFFFF);
 
   @override
   Widget build(BuildContext context) {
@@ -50,25 +51,42 @@ class _ManageMembershipScreenState
           backgroundColor: _bg,
           appBar: AppBar(
             backgroundColor: _bg,
+            surfaceTintColor: Colors.transparent,
             elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                  color: Colors.white, size: 18),
-              onPressed: () => context.pop(),
+            leading: Padding(
+              padding: const EdgeInsets.only(left: 14, top: 8, bottom: 8),
+              child: AppleTouchFeedback(
+                onTap: () => context.pop(),
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: _card,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      width: 0.5,
+                    ),
+                  ),
+                  child: const Icon(CupertinoIcons.chevron_back,
+                      color: Color(0xFFF5F5F7), size: 16),
+                ),
+              ),
             ),
             title: Text(
               'Manage Membership',
-              style: GoogleFonts.playfairDisplay(
-                color: Colors.white,
-                fontSize: 18.5,
-                fontWeight: FontWeight.w700,
+              style: AppTypography.sfPro(
+                color: const Color(0xFFF5F5F7),
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.3,
               ),
             ),
             centerTitle: true,
           ),
           body: tiersAsync.when(
-            loading: () =>
-                const Center(child: CircularProgressIndicator(color: _gold)),
+            loading: () => const Center(
+                child: CupertinoActivityIndicator(color: _gold)),
             error: (err, _) => const Center(
               child: Text(
                 'Unable to load membership details.',
@@ -164,7 +182,7 @@ class _ManageMembershipScreenState
     );
   }
 
-  // ── 1. Hero Card (Apple Wallet Aesthetic) ──────────────────────────────────
+  // ── 1. Hero Card (Black & Brushed Gold Aesthetic) ──────────────────────────
   Widget _buildHeroCard(UserProfile profile, MembershipTier? tier) {
     final isCancelling = profile.isCancelScheduled;
 
@@ -174,23 +192,23 @@ class _ManageMembershipScreenState
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isCancelling
-              ? [const Color(0xFF261904), const Color(0xFF141418)]
-              : [const Color(0xFF201B06), const Color(0xFF0F0F13)],
+              ? [const Color(0xFF1A140A), const Color(0xFF111114)]
+              : [const Color(0xFF16130D), const Color(0xFF0C0C0F)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: isCancelling
-              ? const Color(0xFFF59E0B).withValues(alpha: 0.4)
-              : _gold.withValues(alpha: 0.4),
-          width: 1.2,
+              ? const Color(0xFFF59E0B).withValues(alpha: 0.45)
+              : _gold.withValues(alpha: 0.42),
+          width: 0.7,
         ),
         boxShadow: [
           BoxShadow(
             color: (isCancelling ? const Color(0xFFF59E0B) : _gold)
-                .withValues(alpha: 0.10),
-            blurRadius: 28,
+                .withValues(alpha: 0.12),
+            blurRadius: 24,
             offset: const Offset(0, 8),
           ),
         ],
@@ -203,39 +221,42 @@ class _ManageMembershipScreenState
               Icon(
                 CupertinoIcons.sparkles,
                 color: isCancelling ? const Color(0xFFF59E0B) : _gold,
-                size: 17,
+                size: 16,
               ),
               const SizedBox(width: 8),
               Text(
                 'TIGERBAY VIP PASS',
-                style: GoogleFonts.poppins(
+                style: AppTypography.sfPro(
                   color: isCancelling ? const Color(0xFFF59E0B) : _gold,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.3,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.4,
                 ),
               ),
               const Spacer(),
               _statusChip(
                 isCancelling ? 'Cancels at Period End' : 'Active Member',
-                isCancelling ? const Color(0xFFF59E0B) : const Color(0xFF4ADE80),
+                isCancelling
+                    ? const Color(0xFFF59E0B)
+                    : const Color(0xFF34C759),
               ),
             ],
           ),
           const SizedBox(height: 18),
           Text(
             tier?.name ?? 'VIP Member',
-            style: GoogleFonts.playfairDisplay(
-              color: Colors.white,
-              fontSize: 23,
+            style: AppTypography.sfPro(
+              color: const Color(0xFFF5F5F7),
+              fontSize: 25,
               fontWeight: FontWeight.w700,
+              letterSpacing: -0.5,
             ),
           ),
           if (tier != null) ...[
             const SizedBox(height: 4),
             Text(
               '${tier.formattedPrice} / month',
-              style: GoogleFonts.poppins(
+              style: AppTypography.sfPro(
                 color: _goldLight,
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
@@ -244,19 +265,22 @@ class _ManageMembershipScreenState
           ],
           const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.white10),
+              color: Colors.black.withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(100),
+              border: Border.all(
+                color: _gold.withValues(alpha: 0.25),
+                width: 0.5,
+              ),
             ),
             child: Text(
-              'MEMBER ID: ${profile.formattedMemberCode}',
-              style: GoogleFonts.poppins(
-                color: Colors.white60,
+              'MEMBER ID · ${profile.formattedMemberCode}',
+              style: AppTypography.sfPro(
+                color: _gold,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                letterSpacing: 0.5,
+                letterSpacing: 0.7,
               ),
             ),
           ),
@@ -276,10 +300,11 @@ class _ManageMembershipScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF261904),
-        borderRadius: BorderRadius.circular(16),
+        color: const Color(0xFF1A140A),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
+          width: 0.6,
         ),
       ),
       child: Column(
@@ -287,15 +312,15 @@ class _ManageMembershipScreenState
         children: [
           Row(
             children: [
-              const Icon(Icons.info_outline_rounded,
-                  color: Color(0xFFF59E0B), size: 18),
+              const Icon(CupertinoIcons.info_circle,
+                  color: Color(0xFFF59E0B), size: 17),
               const SizedBox(width: 8),
               Text(
                 'Cancellation Scheduled',
-                style: GoogleFonts.poppins(
+                style: AppTypography.sfPro(
                   color: const Color(0xFFF59E0B),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -303,9 +328,9 @@ class _ManageMembershipScreenState
           const SizedBox(height: 8),
           Text(
             'Your membership will not renew. You retain full VIP access to all club lounges and benefits until $formattedDate. No further charges will be made.',
-            style: GoogleFonts.poppins(
+            style: AppTypography.sfPro(
               color: Colors.white70,
-              fontSize: 12,
+              fontSize: 12.5,
               height: 1.45,
             ),
           ),
@@ -317,22 +342,23 @@ class _ManageMembershipScreenState
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               decoration: BoxDecoration(
                 color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(100),
                 border: Border.all(
                   color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
+                  width: 0.6,
                 ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.restore_rounded,
-                      color: Color(0xFFF59E0B), size: 16),
+                  const Icon(CupertinoIcons.refresh,
+                      color: Color(0xFFF59E0B), size: 15),
                   const SizedBox(width: 6),
                   Text(
                     'Resume Subscription',
-                    style: GoogleFonts.poppins(
+                    style: AppTypography.sfPro(
                       color: const Color(0xFFF59E0B),
-                      fontSize: 12,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -357,8 +383,8 @@ class _ManageMembershipScreenState
     return Container(
       decoration: BoxDecoration(
         color: _card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _cardBorder),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _cardBorder, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -367,25 +393,25 @@ class _ManageMembershipScreenState
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
             child: Text(
               'SUBSCRIPTION & BILLING',
-              style: GoogleFonts.poppins(
-                color: Colors.white38,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1,
+              style: AppTypography.sfPro(
+                color: const Color(0xFF8E8E93),
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.3,
               ),
             ),
           ),
           _appleRow('Plan Tier', tier?.name ?? 'Standard'),
-          const Divider(color: Colors.white10, height: 1, indent: 18),
+          const Divider(color: Colors.white10, height: 0.5, indent: 18),
           _appleRow('Monthly Rate',
               tier != null ? '${tier.formattedPrice} / month' : 'Free'),
-          const Divider(color: Colors.white10, height: 1, indent: 18),
+          const Divider(color: Colors.white10, height: 0.5, indent: 18),
           _appleRow(
             isCancelling ? 'Access Ends' : 'Next Renewal',
             dateStr,
             highlightValue: isCancelling,
           ),
-          const Divider(color: Colors.white10, height: 1, indent: 18),
+          const Divider(color: Colors.white10, height: 0.5, indent: 18),
           _appleRow(
             'Auto-Renew',
             isCancelling ? 'Off' : 'Active (Monthly)',
@@ -402,8 +428,8 @@ class _ManageMembershipScreenState
     return Container(
       decoration: BoxDecoration(
         color: _card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _cardBorder),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _cardBorder, width: 0.5),
       ),
       child: Column(
         children: [
@@ -418,8 +444,7 @@ class _ManageMembershipScreenState
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               child: Row(
                 children: [
-                  const Icon(Icons.star_outline_rounded,
-                      color: _gold, size: 20),
+                  const Icon(CupertinoIcons.star, color: _gold, size: 19),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -427,17 +452,17 @@ class _ManageMembershipScreenState
                       children: [
                         Text(
                           'Membership Privileges',
-                          style: GoogleFonts.poppins(
-                            color: Colors.white,
-                            fontSize: 13.5,
+                          style: AppTypography.sfPro(
+                            color: const Color(0xFFF5F5F7),
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         Text(
                           '${benefits.length} perks included with your tier',
-                          style: GoogleFonts.poppins(
-                            color: Colors.white38,
-                            fontSize: 11,
+                          style: AppTypography.sfPro(
+                            color: const Color(0xFF8E8E93),
+                            fontSize: 11.5,
                           ),
                         ),
                       ],
@@ -445,10 +470,10 @@ class _ManageMembershipScreenState
                   ),
                   Icon(
                     _isPrivilegesExpanded
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    color: Colors.white54,
-                    size: 22,
+                        ? CupertinoIcons.chevron_up
+                        : CupertinoIcons.chevron_down,
+                    color: _gold,
+                    size: 16,
                   ),
                 ],
               ),
@@ -462,7 +487,7 @@ class _ManageMembershipScreenState
             firstChild: const SizedBox.shrink(),
             secondChild: Column(
               children: [
-                const Divider(color: Colors.white10, height: 1),
+                const Divider(color: Colors.white10, height: 0.5),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
                   child: Column(
@@ -473,15 +498,15 @@ class _ManageMembershipScreenState
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(Icons.check_circle_rounded,
+                                const Icon(CupertinoIcons.checkmark_circle_fill,
                                     color: _gold, size: 16),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
                                     b,
-                                    style: GoogleFonts.poppins(
-                                      color: Colors.white70,
-                                      fontSize: 12.5,
+                                    style: AppTypography.sfPro(
+                                      color: const Color(0xFFF5F5F7),
+                                      fontSize: 13,
                                       height: 1.35,
                                     ),
                                   ),
@@ -512,8 +537,8 @@ class _ManageMembershipScreenState
     return Container(
       decoration: BoxDecoration(
         color: _card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _cardBorder),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _cardBorder, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -522,11 +547,11 @@ class _ManageMembershipScreenState
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
             child: Text(
               'SUBSCRIPTION OPTIONS',
-              style: GoogleFonts.poppins(
-                color: Colors.white38,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1,
+              style: AppTypography.sfPro(
+                color: const Color(0xFF8E8E93),
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.3,
               ),
             ),
           ),
@@ -545,21 +570,21 @@ class _ManageMembershipScreenState
                   Expanded(
                     child: Text(
                       'Change or Upgrade Plan',
-                      style: GoogleFonts.poppins(
-                        color: Colors.white,
-                        fontSize: 13,
+                      style: AppTypography.sfPro(
+                        color: const Color(0xFFF5F5F7),
+                        fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
-                  const Icon(Icons.arrow_forward_ios_rounded,
-                      color: Colors.white24, size: 14),
+                  const Icon(CupertinoIcons.chevron_forward,
+                      color: Color(0xFF8E8E93), size: 15),
                 ],
               ),
             ),
           ),
 
-          const Divider(color: Colors.white10, height: 1, indent: 18),
+          const Divider(color: Colors.white10, height: 0.5, indent: 18),
 
           // Option B: Cancel or Resume
           if (!isCancelling)
@@ -571,8 +596,8 @@ class _ManageMembershipScreenState
                     const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                 child: Row(
                   children: [
-                    const Icon(Icons.cancel_outlined,
-                        color: Color(0xFFF87171), size: 19),
+                    const Icon(CupertinoIcons.xmark_circle,
+                        color: Color(0xFFFF453A), size: 19),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -580,24 +605,24 @@ class _ManageMembershipScreenState
                         children: [
                           Text(
                             'Cancel Subscription',
-                            style: GoogleFonts.poppins(
-                              color: const Color(0xFFF87171),
-                              fontSize: 13,
+                            style: AppTypography.sfPro(
+                              color: const Color(0xFFFF453A),
+                              fontSize: 14,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                           Text(
                             'Retain access until current period ends',
-                            style: GoogleFonts.poppins(
-                              color: Colors.white38,
-                              fontSize: 10.5,
+                            style: AppTypography.sfPro(
+                              color: const Color(0xFF8E8E93),
+                              fontSize: 11.5,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(Icons.arrow_forward_ios_rounded,
-                        color: Colors.white24, size: 14),
+                    const Icon(CupertinoIcons.chevron_forward,
+                        color: Color(0xFF8E8E93), size: 15),
                   ],
                 ),
               ),
@@ -611,8 +636,8 @@ class _ManageMembershipScreenState
                     const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                 child: Row(
                   children: [
-                    const Icon(Icons.restore_rounded,
-                        color: Color(0xFF4ADE80), size: 19),
+                    const Icon(CupertinoIcons.refresh_circled,
+                        color: Color(0xFF34C759), size: 19),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -620,24 +645,24 @@ class _ManageMembershipScreenState
                         children: [
                           Text(
                             'Resume Auto-Renewal',
-                            style: GoogleFonts.poppins(
-                              color: const Color(0xFF4ADE80),
-                              fontSize: 13,
+                            style: AppTypography.sfPro(
+                              color: const Color(0xFF34C759),
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
                             'Keep your membership active continuously',
-                            style: GoogleFonts.poppins(
-                              color: Colors.white38,
-                              fontSize: 10.5,
+                            style: AppTypography.sfPro(
+                              color: const Color(0xFF8E8E93),
+                              fontSize: 11.5,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(Icons.arrow_forward_ios_rounded,
-                        color: Colors.white24, size: 14),
+                    const Icon(CupertinoIcons.chevron_forward,
+                        color: Color(0xFF8E8E93), size: 15),
                   ],
                 ),
               ),
@@ -663,8 +688,8 @@ class _ManageMembershipScreenState
     return Container(
       decoration: BoxDecoration(
         color: _card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _cardBorder),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _cardBorder, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -675,11 +700,11 @@ class _ManageMembershipScreenState
               children: [
                 Text(
                   'STATUTORY RIGHTS (UK CCR 2013)',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white38,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1,
+                  style: AppTypography.sfPro(
+                    color: const Color(0xFF8E8E93),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.1,
                   ),
                 ),
                 const Spacer(),
@@ -697,15 +722,15 @@ class _ManageMembershipScreenState
               isEligible
                   ? 'Under the UK Consumer Contracts Regulations 2013, you have a statutory right to cancel within 14 days of purchase and request a reimbursement to your bank account. Submitting a refund claim revokes membership access immediately while our accounts team processes your payment.'
                   : 'Your initial 14-day statutory cooling-off window ended on $formattedEndDate. Standard subscription cancellation is available at any time above.',
-              style: GoogleFonts.poppins(
-                color: Colors.white60,
-                fontSize: 11.5,
+              style: AppTypography.sfPro(
+                color: const Color(0xFF8E8E93),
+                fontSize: 12,
                 height: 1.45,
               ),
             ),
           ),
           if (isEligible) ...[
-            const Divider(color: Colors.white10, height: 1),
+            const Divider(color: Colors.white10, height: 0.5),
             AppleTouchFeedback(
               pressedScale: 0.98,
               onTap: () => _showStatutoryRefundSheet(context, profile, tier),
@@ -714,21 +739,21 @@ class _ManageMembershipScreenState
                     const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                 child: Row(
                   children: [
-                    const Icon(Icons.account_balance_outlined,
-                        color: _gold, size: 19),
+                    const Icon(CupertinoIcons.building_2_fill,
+                        color: _gold, size: 18),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         'Request Statutory 14-Day Refund',
-                        style: GoogleFonts.poppins(
+                        style: AppTypography.sfPro(
                           color: _gold,
-                          fontSize: 13,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
-                    const Icon(Icons.arrow_forward_ios_rounded,
-                        color: Colors.white24, size: 14),
+                    const Icon(CupertinoIcons.chevron_forward,
+                        color: Color(0xFF8E8E93), size: 15),
                   ],
                 ),
               ),
@@ -746,8 +771,8 @@ class _ManageMembershipScreenState
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: _card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _cardBorder),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _cardBorder, width: 0.5),
       ),
       child: Column(
         children: [
@@ -755,19 +780,20 @@ class _ManageMembershipScreenState
             width: 58,
             height: 58,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
+              color: _gold.withValues(alpha: 0.10),
               shape: BoxShape.circle,
             ),
-            child: const Icon(CupertinoIcons.sparkles,
-                color: Colors.white38, size: 26),
+            child:
+                const Icon(CupertinoIcons.sparkles, color: _gold, size: 24),
           ),
           const SizedBox(height: 16),
           Text(
             'Free Lite Tier',
-            style: GoogleFonts.playfairDisplay(
-              color: Colors.white,
+            style: AppTypography.sfPro(
+              color: const Color(0xFFF5F5F7),
               fontSize: 22,
               fontWeight: FontWeight.w700,
+              letterSpacing: -0.4,
             ),
           ),
           const SizedBox(height: 8),
@@ -776,10 +802,10 @@ class _ManageMembershipScreenState
                 ? 'Your previous membership has concluded.\nRejoin anytime to unlock VIP lounges and privileges.'
                 : 'You are currently on the free Lite tier.\nUpgrade anytime to enjoy VIP access at TigerBay.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              color: Colors.white54,
-              fontSize: 12.5,
-              height: 1.5,
+            style: AppTypography.sfPro(
+              color: const Color(0xFF8E8E93),
+              fontSize: 13,
+              height: 1.45,
             ),
           ),
         ],
@@ -793,29 +819,30 @@ class _ManageMembershipScreenState
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: _card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _cardBorder),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _cardBorder, width: 0.5),
       ),
       child: Column(
         children: [
-          const Icon(CupertinoIcons.sparkles, color: Colors.white38, size: 34),
+          const Icon(CupertinoIcons.sparkles, color: _gold, size: 32),
           const SizedBox(height: 14),
           Text(
             'No Active Membership',
-            style: GoogleFonts.playfairDisplay(
-              color: Colors.white,
+            style: AppTypography.sfPro(
+              color: const Color(0xFFF5F5F7),
               fontSize: 20,
               fontWeight: FontWeight.w700,
+              letterSpacing: -0.35,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             'Join TigerBay VIP to enjoy exclusive\nlounge access, reservations, and rewards.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              color: Colors.white54,
-              fontSize: 12.5,
-              height: 1.5,
+            style: AppTypography.sfPro(
+              color: const Color(0xFF8E8E93),
+              fontSize: 13,
+              height: 1.45,
             ),
           ),
         ],
@@ -832,12 +859,12 @@ class _ManageMembershipScreenState
         height: 52,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFE8C55A), _gold, Color(0xFFB38F26)],
+            colors: [Color(0xFFE5C068), _gold, Color(0xFFB38927)],
           ),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(100),
           boxShadow: [
             BoxShadow(
-              color: _gold.withValues(alpha: 0.3),
+              color: _gold.withValues(alpha: 0.28),
               blurRadius: 16,
               offset: const Offset(0, 4),
             ),
@@ -848,14 +875,14 @@ class _ManageMembershipScreenState
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(CupertinoIcons.sparkles,
-                  color: Color(0xFF0F0F13), size: 18),
+                  color: Color(0xFF050507), size: 17),
               const SizedBox(width: 8),
               Text(
                 'Get a Membership',
-                style: GoogleFonts.poppins(
-                  fontSize: 14.5,
+                style: AppTypography.sfPro(
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF0F0F13),
+                  color: const Color(0xFF050507),
                 ),
               ),
             ],
@@ -871,9 +898,9 @@ class _ManageMembershipScreenState
         children: [
           Text(
             'TigerBay Concierge & Inquiries',
-            style: GoogleFonts.poppins(
-              fontSize: 11.5,
-              color: Colors.white38,
+            style: AppTypography.sfPro(
+              fontSize: 12,
+              color: const Color(0xFF8E8E93),
             ),
           ),
           const SizedBox(height: 4),
@@ -884,8 +911,8 @@ class _ManageMembershipScreenState
             },
             child: Text(
               'bookings@tigerbayshisha.co.uk',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
+              style: AppTypography.sfPro(
+                fontSize: 12.5,
                 fontWeight: FontWeight.w500,
                 color: _gold,
               ),
@@ -1562,18 +1589,20 @@ class _ManageMembershipScreenState
         children: [
           Text(
             label,
-            style: GoogleFonts.poppins(
-              color: Colors.white,
-              fontSize: 13,
+            style: AppTypography.sfPro(
+              color: const Color(0xFFF5F5F7),
+              fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
           ),
           const Spacer(),
           Text(
             value,
-            style: GoogleFonts.poppins(
-              color: highlightValue ? const Color(0xFFF59E0B) : Colors.white60,
-              fontSize: 12.5,
+            style: AppTypography.sfPro(
+              color: highlightValue
+                  ? const Color(0xFFF59E0B)
+                  : const Color(0xFF8E8E93),
+              fontSize: 13,
               fontWeight: highlightValue ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
@@ -1584,19 +1613,22 @@ class _ManageMembershipScreenState
 
   Widget _statusChip(String label, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(
+          color: color.withValues(alpha: 0.35),
+          width: 0.5,
+        ),
       ),
       child: Text(
         label,
-        style: GoogleFonts.poppins(
-          fontSize: 9.5,
-          fontWeight: FontWeight.w700,
+        style: AppTypography.sfPro(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
           color: color,
-          letterSpacing: 0.4,
+          letterSpacing: 0.3,
         ),
       ),
     );
@@ -1605,11 +1637,11 @@ class _ManageMembershipScreenState
   Widget _sectionHeader(String title) {
     return Text(
       title,
-      style: GoogleFonts.poppins(
+      style: AppTypography.sfPro(
         color: _gold,
-        fontSize: 10,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.8,
+        fontSize: 10.5,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 1.0,
       ),
     );
   }
@@ -1627,9 +1659,9 @@ class _ManageMembershipScreenState
       children: [
         Text(
           label,
-          style: GoogleFonts.poppins(
-            color: Colors.white70,
-            fontSize: 11.5,
+          style: AppTypography.sfPro(
+            color: const Color(0xFFF5F5F7),
+            fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -1639,34 +1671,35 @@ class _ManageMembershipScreenState
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
           validator: validator,
-          style: GoogleFonts.poppins(color: Colors.white, fontSize: 13),
+          style: AppTypography.sfPro(
+              color: const Color(0xFFF5F5F7), fontSize: 13.5),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle:
-                GoogleFonts.poppins(color: Colors.white30, fontSize: 12.5),
+            hintStyle: AppTypography.sfPro(
+                color: const Color(0xFF636366), fontSize: 13),
             filled: true,
             fillColor: Colors.white.withValues(alpha: 0.05),
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: _gold, width: 1.5),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: _gold, width: 1.2),
             ),
             errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(color: Colors.redAccent),
             ),
             focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.redAccent, width: 1.2),
             ),
           ),
         ),

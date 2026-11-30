@@ -664,7 +664,7 @@ class SupabaseRepository {
       final profile = await fetchUserProfile(userId);
       if (profile == null) throw Exception('User profile not found.');
       if (profile.stripsBalance < stripsCost) {
-        throw Exception('Insufficient Strips balance.');
+        throw Exception('Insufficient Stripes balance.');
       }
 
       // Deduct balance

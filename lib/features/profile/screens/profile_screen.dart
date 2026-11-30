@@ -14,6 +14,7 @@ import '../../../data/models/branch_model.dart';
 import '../../../data/models/user_model.dart';
 import '../../../shared/widgets/apple_touch_feedback.dart';
 import '../../../shared/widgets/safe_network_image.dart';
+import '../../../shared/widgets/tiger_bay_emblem.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../home/providers/home_provider.dart';
 import '../../../services/biometric_service.dart';
@@ -49,10 +50,9 @@ class ProfileScreen extends ConsumerWidget {
 
     if (profileState.isLoading) {
       return const Scaffold(
-        backgroundColor: AppColors.brandBlack,
+        backgroundColor: Color(0xFF050507),
         body: Center(
-          child:
-              CircularProgressIndicator(color: AppColors.gold, strokeWidth: 2),
+          child: CupertinoActivityIndicator(color: Color(0xFFD4AF37)),
         ),
       );
     }
@@ -60,7 +60,7 @@ class ProfileScreen extends ConsumerWidget {
     final profile = profileState.profile;
 
     return Scaffold(
-      backgroundColor: AppColors.brandBlack,
+      backgroundColor: const Color(0xFF050507),
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -254,9 +254,9 @@ class ProfileScreen extends ConsumerWidget {
                       children: [
                         Text(
                           'TigerBay International v$version (Build ${EnvConfig.buildNumber})',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            color: AppColors.textHint,
+                          style: AppTypography.sfPro(
+                            fontSize: 11.5,
+                            color: const Color(0xFF8E8E93),
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -276,16 +276,16 @@ class ProfileScreen extends ConsumerWidget {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text('You are on the latest version (v$version).'),
-                                  backgroundColor: const Color(0xFF141418),
+                                  backgroundColor: const Color(0xFF111114),
                                 ),
                               );
                             }
                           },
                           child: Text(
                             'Check for Updates',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                            style: AppTypography.sfPro(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
                               color: const Color(0xFFD4AF37),
                             ),
                           ),
@@ -324,8 +324,8 @@ class ProfileScreen extends ConsumerWidget {
     final selectedBranch = ref.read(selectedBranchProvider);
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF121212),
-      barrierColor: Colors.black.withValues(alpha: 0.7),
+      backgroundColor: const Color(0xFF111114),
+      barrierColor: Colors.black.withValues(alpha: 0.72),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -351,14 +351,15 @@ class ProfileScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const Icon(CupertinoIcons.location_solid,
-                    color: AppColors.gold, size: 18),
+                    color: Color(0xFFD4AF37), size: 17),
                 const SizedBox(width: 8),
                 Text(
                   'Select Branch',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
+                  style: AppTypography.sfPro(
+                    color: const Color(0xFFF5F5F7),
                     fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.3,
                   ),
                 ),
               ],
@@ -400,26 +401,27 @@ class ProfileScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: const Color(0xFF111114),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
           side: BorderSide(
-            color: AppColors.gold.withValues(alpha: 0.25),
-            width: 1,
+            color: Colors.white.withValues(alpha: 0.12),
+            width: 0.5,
           ),
         ),
         title: Text(
           'Sign Out?',
-          style: GoogleFonts.poppins(
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+          style: AppTypography.sfPro(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFFF5F5F7),
           ),
         ),
         content: Text(
           'You will be returned to the login screen.',
-          style: GoogleFonts.poppins(
-            fontSize: 13,
-            color: AppColors.textSecondary,
+          style: AppTypography.sfPro(
+            fontSize: 13.5,
+            color: const Color(0xFF8E8E93),
           ),
         ),
         actions: [
@@ -427,8 +429,8 @@ class ProfileScreen extends ConsumerWidget {
             onPressed: () => Navigator.of(dialogCtx).pop(),
             child: Text(
               'Cancel',
-              style: GoogleFonts.poppins(
-                color: AppColors.textSecondary,
+              style: AppTypography.sfPro(
+                color: const Color(0xFF8E8E93),
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -442,8 +444,8 @@ class ProfileScreen extends ConsumerWidget {
             },
             child: Text(
               'Sign Out',
-              style: GoogleFonts.poppins(
-                color: AppColors.brandRed,
+              style: AppTypography.sfPro(
+                color: const Color(0xFFFF453A),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -554,28 +556,28 @@ class _ProfileHero extends StatelessWidget {
             : '?');
 
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF1A1A1A), AppColors.brandBlack],
-        ),
-      ),
+      color: const Color(0xFF050507),
       child: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            // Top bar: title + branch pill
+            // Seamless Obsidian Header (Unboxed Logo + Title + Branch Pill)
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
               child: Row(
                 children: [
+                  const TigerBayEmblem(
+                    size: 38,
+                    fallbackIcon: CupertinoIcons.person_fill,
+                  ),
+                  const SizedBox(width: 11),
                   Text(
                     'Profile',
-                    style: GoogleFonts.poppins(
-                      fontSize: 28,
+                    style: AppTypography.sfPro(
+                      fontSize: 22,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      letterSpacing: -0.4,
+                      color: const Color(0xFFF5F5F7),
                     ),
                   ),
                   const Spacer(),
@@ -591,41 +593,37 @@ class _ProfileHero extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
 
             // Avatar
             Stack(
               alignment: Alignment.bottomRight,
               children: [
                 Container(
-                  width: 96,
-                  height: 96,
+                  width: 92,
+                  height: 92,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.gold, width: 2.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.gold.withValues(alpha: 0.3),
-                        blurRadius: 20,
-                        spreadRadius: 2,
-                      ),
-                    ],
+                    border: Border.all(
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.55),
+                      width: 1.5,
+                    ),
                   ),
                   child: ClipOval(
                     child: SafeNetworkImage(
                       imageUrl: displayAvatar,
-                      width: 96,
-                      height: 96,
+                      width: 92,
+                      height: 92,
                       fit: BoxFit.cover,
                       fallback: Container(
-                        color: AppColors.surface,
+                        color: const Color(0xFF111114),
                         alignment: Alignment.center,
                         child: Text(
                           initials,
-                          style: GoogleFonts.poppins(
+                          style: AppTypography.sfPro(
                             fontSize: 28,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFFF5F5F7),
                           ),
                         ),
                       ),
@@ -636,15 +634,18 @@ class _ProfileHero extends StatelessWidget {
                 GestureDetector(
                   onTap: onEditTap,
                   child: Container(
-                    width: 30,
-                    height: 30,
+                    width: 28,
+                    height: 28,
                     decoration: BoxDecoration(
-                      color: AppColors.gold,
+                      color: const Color(0xFFD4AF37),
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.brandBlack, width: 2),
+                      border: Border.all(
+                        color: const Color(0xFF050507),
+                        width: 2,
+                      ),
                     ),
                     child: const Icon(CupertinoIcons.camera_fill,
-                        size: 14, color: Colors.black),
+                        size: 13, color: Colors.black),
                   ),
                 ),
               ],
@@ -655,10 +656,11 @@ class _ProfileHero extends StatelessWidget {
             // Name
             Text(
               displayName,
-              style: GoogleFonts.poppins(
+              style: AppTypography.sfPro(
                 fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.35,
+                color: const Color(0xFFF5F5F7),
               ),
             ),
 
@@ -668,38 +670,42 @@ class _ProfileHero extends StatelessWidget {
             if (displayEmail != null && displayEmail.isNotEmpty)
               Text(
                 displayEmail,
-                style: AppTypography.subheadline.copyWith(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
+                style: AppTypography.sfPro(
+                  fontSize: 13.5,
+                  color: const Color(0xFF8E8E93),
                 ),
               ),
 
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
 
             // 6-Digit Member ID
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.glassBorder, width: 0.8),
+                color: const Color(0xFF111114),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 0.5,
+                ),
               ),
               child: Text(
-                'MEMBER ID: ${profile?.formattedMemberCode ?? 'TB-100000'}',
-                style: AppTypography.memberIdStyle(
+                'MEMBER ID · ${profile?.formattedMemberCode ?? 'TB-100000'}',
+                style: AppTypography.sfPro(
                   fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.champagneGold,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.8,
+                  color: const Color(0xFFD4AF37),
                 ),
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
 
             // Membership tier chip
             _TierChip(profile: profile),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
           ],
         ),
       ),
@@ -717,34 +723,47 @@ class _TierChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isActive = profile?.membershipStatus == 'active';
+    final isActive = profile?.isMembershipActive == true ||
+        profile?.membershipStatus == 'active';
     final tierLabel = isActive
         ? 'Tier ${profile?.membershipTierId ?? ''} Member'
         : 'No Active Membership';
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        gradient: isActive ? AppColors.goldGradient : null,
-        color: isActive ? null : AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: isActive ? null : Border.all(color: AppColors.border),
+        color: isActive
+            ? const Color(0xFFD4AF37).withValues(alpha: 0.14)
+            : const Color(0xFF111114),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: isActive
+              ? const Color(0xFFD4AF37).withValues(alpha: 0.4)
+              : Colors.white.withValues(alpha: 0.08),
+          width: 0.5,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isActive ? Icons.workspace_premium : Icons.lock_outline_rounded,
-            size: 14,
-            color: isActive ? Colors.black : AppColors.textSecondary,
+            isActive
+                ? CupertinoIcons.checkmark_seal_fill
+                : CupertinoIcons.lock,
+            size: 13,
+            color: isActive
+                ? const Color(0xFFD4AF37)
+                : const Color(0xFF8E8E93),
           ),
           const SizedBox(width: 6),
           Text(
             tierLabel,
-            style: GoogleFonts.poppins(
+            style: AppTypography.sfPro(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: isActive ? Colors.black : AppColors.textSecondary,
+              color: isActive
+                  ? const Color(0xFFD4AF37)
+                  : const Color(0xFF8E8E93),
             ),
           ),
         ],
@@ -766,31 +785,27 @@ class _StripsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1F1B0E), Color(0xFF1C1C1E)],
-        ),
-        borderRadius: BorderRadius.circular(20),
+        color: const Color(0xFF111114),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: AppColors.gold.withValues(alpha: 0.35),
-          width: 1,
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 0.5,
         ),
       ),
       child: Row(
         children: [
           // Icon
           Container(
-            width: 52,
-            height: 52,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              gradient: AppColors.goldGradient,
+              color: const Color(0xFFD4AF37).withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(14),
             ),
             child: const Icon(
-              Icons.toll_rounded,
-              color: Colors.black,
-              size: 26,
+              CupertinoIcons.sparkles,
+              color: Color(0xFFD4AF37),
+              size: 22,
             ),
           ),
           const SizedBox(width: 16),
@@ -800,31 +815,32 @@ class _StripsCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'STRIPS BALANCE',
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
+                  'STRIPES BALANCE',
+                  style: AppTypography.sfPro(
+                    fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: 1.4,
-                    color: AppColors.textSecondary,
+                    letterSpacing: 1.3,
+                    color: const Color(0xFF8E8E93),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
-                  '$stripsBalance Strips',
-                  style: GoogleFonts.poppins(
+                  '$stripsBalance Stripes',
+                  style: AppTypography.sfPro(
                     fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.gold,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.4,
+                    color: const Color(0xFFF5F5F7),
                   ),
                 ),
               ],
             ),
           ),
           // Redeem arrow
-          Icon(
-            Icons.arrow_forward_ios_rounded,
-            size: 16,
-            color: AppColors.gold.withValues(alpha: 0.6),
+          const Icon(
+            CupertinoIcons.chevron_forward,
+            size: 15,
+            color: Color(0xFFD4AF37),
           ),
         ],
       ),
@@ -846,11 +862,11 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
       child: Text(
         text,
-        style: GoogleFonts.poppins(
+        style: AppTypography.sfPro(
           fontSize: 11,
           fontWeight: FontWeight.w600,
           letterSpacing: 1.4,
-          color: AppColors.textSecondary,
+          color: const Color(0xFF8E8E93),
         ),
       ),
     );
@@ -858,7 +874,7 @@ class _SectionLabel extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Settings Card (grouped tiles with dividers)
+// Settings Card (grouped tiles with hairlines)
 // ═══════════════════════════════════════════════════════════════════════════
 
 class _SettingsCard extends StatelessWidget {
@@ -871,27 +887,23 @@ class _SettingsCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: const Color(0xFF111114),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.glassBorder, width: 0.8),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.25),
-              blurRadius: 16,
-              spreadRadius: -4,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 0.5,
+          ),
         ),
         child: Column(
           children: [
             for (int i = 0; i < tiles.length; i++) ...[
               tiles[i],
               if (i < tiles.length - 1)
-                const Divider(
-                  height: 1,
-                  color: AppColors.glassBorder,
-                  indent: 56,
+                Divider(
+                  height: 0.5,
+                  thickness: 0.5,
+                  color: Colors.white.withValues(alpha: 0.08),
+                  indent: 66,
                 ),
             ],
           ],
@@ -934,13 +946,13 @@ class _SettingsTile extends StatelessWidget {
           children: [
             // Icon container
             Container(
-              width: 36,
-              height: 36,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
-                color: AppColors.surfaceLight,
+                color: Colors.white.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: AppColors.gold, size: 18),
+              child: Icon(icon, color: const Color(0xFFD4AF37), size: 17),
             ),
             const SizedBox(width: 14),
             // Label + subtitle
@@ -950,19 +962,19 @@ class _SettingsTile extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: GoogleFonts.poppins(
-                      fontSize: 14,
+                    style: AppTypography.sfPro(
+                      fontSize: 15,
                       fontWeight: FontWeight.w500,
-                      color: labelColor ?? AppColors.textPrimary,
+                      color: labelColor ?? const Color(0xFFF5F5F7),
                     ),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 1),
                     Text(
                       subtitle!,
-                      style: GoogleFonts.poppins(
+                      style: AppTypography.sfPro(
                         fontSize: 12,
-                        color: subtitleColor ?? AppColors.textSecondary,
+                        color: subtitleColor ?? const Color(0xFF8E8E93),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -975,9 +987,9 @@ class _SettingsTile extends StatelessWidget {
             trailing ??
                 (onTap != null
                     ? const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.textHint,
-                        size: 20,
+                        CupertinoIcons.chevron_forward,
+                        color: Color(0xFF8E8E93),
+                        size: 16,
                       )
                     : const SizedBox.shrink()),
           ],
@@ -997,21 +1009,23 @@ class _MembershipBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isActive = profile?.membershipStatus == 'active';
+    final isActive = profile?.isMembershipActive == true ||
+        profile?.membershipStatus == 'active';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        gradient: isActive ? AppColors.goldGradient : null,
-        color: isActive ? null : AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(12),
+        color: isActive
+            ? const Color(0xFFD4AF37).withValues(alpha: 0.14)
+            : Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         isActive ? 'ACTIVE' : 'INACTIVE',
-        style: GoogleFonts.poppins(
+        style: AppTypography.sfPro(
           fontSize: 10,
-          fontWeight: FontWeight.w700,
-          color: isActive ? Colors.black : AppColors.textSecondary,
-          letterSpacing: 0.8,
+          fontWeight: FontWeight.w600,
+          color: isActive ? const Color(0xFFD4AF37) : const Color(0xFF8E8E93),
+          letterSpacing: 0.7,
         ),
       ),
     );
@@ -1034,32 +1048,25 @@ class _SignOutButton extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
+          color: const Color(0xFF111114),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: AppColors.brandRed.withValues(alpha: 0.35),
-            width: 0.8,
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 0.5,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.2),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(CupertinoIcons.square_arrow_right,
-                color: AppColors.brandRed, size: 18),
-            const SizedBox(width: 10),
+                color: Color(0xFFFF453A), size: 17),
+            const SizedBox(width: 8),
             Text(
               'Sign Out',
-              style: AppTypography.headline.copyWith(
+              style: AppTypography.sfPro(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: AppColors.brandRed,
+                color: const Color(0xFFFF453A),
               ),
             ),
           ],
@@ -1086,24 +1093,25 @@ class _DeleteAccountButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: AppColors.brandRed.withValues(alpha: 0.2),
-            width: 0.8,
+            color: const Color(0xFFFF453A).withValues(alpha: 0.22),
+            width: 0.5,
           ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(CupertinoIcons.trash,
-                color: AppColors.brandRed.withValues(alpha: 0.8), size: 17),
-            const SizedBox(width: 10),
+                color: const Color(0xFFFF453A).withValues(alpha: 0.85),
+                size: 16),
+            const SizedBox(width: 8),
             Text(
               'Delete Account',
-              style: GoogleFonts.poppins(
+              style: AppTypography.sfPro(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: AppColors.brandRed.withValues(alpha: 0.8),
+                color: const Color(0xFFFF453A).withValues(alpha: 0.85),
               ),
             ),
           ],
@@ -1242,7 +1250,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             children: [
               Text(
                 'This will permanently delete your account, membership, '
-                'Strips balance and all associated data. This action '
+                'Stripes balance and all associated data. This action '
                 'cannot be undone.',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
@@ -1388,13 +1396,13 @@ class _BranchPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(17),
         child: Container(
           height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 11),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.07),
-            borderRadius: BorderRadius.circular(17),
+            color: const Color(0xFF111114),
+            borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.12),
-              width: 0.8,
+              color: Colors.white.withValues(alpha: 0.10),
+              width: 0.5,
             ),
           ),
           child: Row(
@@ -1403,26 +1411,23 @@ class _BranchPill extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(CupertinoIcons.location_solid,
-                  color: AppColors.gold, size: 13),
+                  color: Color(0xFFD4AF37), size: 12),
               const SizedBox(width: 5),
-              Padding(
-                padding: const EdgeInsets.only(top: 2.0),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 120),
-                  child: Text(
-                    label,
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 120),
+                child: Text(
+                  label,
+                  style: AppTypography.sfPro(
+                    color: const Color(0xFFF5F5F7),
+                    fontWeight: FontWeight.w500,
+                    fontSize: 12.5,
                   ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 4),
-              Icon(CupertinoIcons.chevron_down,
-                  color: Colors.white.withValues(alpha: 0.6), size: 11),
+              const Icon(CupertinoIcons.chevron_down,
+                  color: Color(0xFF8E8E93), size: 11),
             ],
           ),
         ),
@@ -1458,14 +1463,14 @@ class _BranchTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             color: isSelected
-                ? AppColors.gold.withValues(alpha: 0.12)
-                : const Color(0xFF1C1C1E),
-            borderRadius: BorderRadius.circular(14),
+                ? const Color(0xFFD4AF37).withValues(alpha: 0.12)
+                : const Color(0xFF16161B),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isSelected
-                  ? AppColors.gold
+                  ? const Color(0xFFD4AF37).withValues(alpha: 0.5)
                   : Colors.white.withValues(alpha: 0.08),
-              width: isSelected ? 1.5 : 1,
+              width: isSelected ? 0.8 : 0.5,
             ),
           ),
           child: Row(
@@ -1476,11 +1481,10 @@ class _BranchTile extends StatelessWidget {
                   children: [
                     Text(
                       name,
-                      style: GoogleFonts.poppins(
-                        color:
-                            isSelected ? Colors.white : const Color(0xFFE4E4E7),
+                      style: AppTypography.sfPro(
+                        color: const Color(0xFFF5F5F7),
                         fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
+                            isSelected ? FontWeight.w600 : FontWeight.w500,
                         fontSize: 15,
                       ),
                     ),
@@ -1488,10 +1492,10 @@ class _BranchTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         city,
-                        style: GoogleFonts.poppins(
+                        style: AppTypography.sfPro(
                           color: isSelected
-                              ? AppColors.gold
-                              : const Color(0xFFA1A1AA),
+                              ? const Color(0xFFD4AF37)
+                              : const Color(0xFF8E8E93),
                           fontSize: 12,
                         ),
                       ),
@@ -1504,11 +1508,11 @@ class _BranchTile extends StatelessWidget {
                   width: 22,
                   height: 22,
                   decoration: const BoxDecoration(
-                    color: AppColors.gold,
+                    color: Color(0xFFD4AF37),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.check_rounded,
-                      color: Colors.black, size: 14),
+                  child: const Icon(CupertinoIcons.checkmark,
+                      color: Colors.black, size: 13),
                 ),
             ],
           ),

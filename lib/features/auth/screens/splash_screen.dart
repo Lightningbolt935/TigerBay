@@ -34,10 +34,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   void initState() {
     super.initState();
 
-    // ── Main Entrance Timeline (1200ms) ──────────────────────────────────────
+    // ── Main Entrance Timeline (1150ms) ──────────────────────────────────────
     _entranceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 1150),
     );
 
     // ── Ambient Breathing Pulse (repeating 3000ms) ───────────────────────────
@@ -100,12 +100,21 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   Future<void> _navigate() async {
-    // 2.3 seconds display time for a cinematic luxury feel
-    await Future.delayed(const Duration(milliseconds: 2400));
+    final authStatus = ref.read(authStatusProvider);
+    final Future<void>? preloadProfileFuture =
+        (authStatus == AuthStatus.authenticated &&
+                ref.read(profileStateProvider).profile == null)
+            ? ref.read(profileStateProvider.notifier).loadProfile()
+            : null;
+
+    // 1.3 seconds minimum display time for a crisp luxury entrance
+    await Future.wait([
+      Future.delayed(const Duration(milliseconds: 1300)),
+      if (preloadProfileFuture != null) preloadProfileFuture,
+    ]);
     if (!mounted) return;
 
-    final authStatus = ref.read(authStatusProvider);
-    if (authStatus != AuthStatus.authenticated) {
+    if (ref.read(authStatusProvider) != AuthStatus.authenticated) {
       context.go(AppRoutes.login);
       return;
     }
@@ -124,10 +133,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     if (!mounted) return;
     final profile = ref.read(profileStateProvider).profile;
-    if (profile?.isMembershipActive == true) {
-      context.go(AppRoutes.home);
-    } else {
+    if (profile != null && !profile.isMembershipActive) {
       context.go(AppRoutes.membershipPaywall);
+    } else {
+      context.go(AppRoutes.home);
     }
   }
 
@@ -250,11 +259,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                             fontSize: 32,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 4.5,
-                            color: Colors.white,
+                            color: AppColors.brandRed,
                             shadows: [
                               Shadow(
-                                color: AppColors.brandRed.withValues(alpha: 0.6),
-                                blurRadius: 20,
+                                color: AppColors.brandRed.withValues(alpha: 0.5),
+                                blurRadius: 18,
                               ),
                             ],
                           ),

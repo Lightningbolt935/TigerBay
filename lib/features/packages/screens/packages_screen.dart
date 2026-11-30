@@ -1,66 +1,116 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:tigerbay_app/core/constants/app_colors.dart';
+import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/data/models/package_model.dart';
 import 'package:tigerbay_app/features/contact/screens/contact_us_screen.dart';
 import 'package:tigerbay_app/features/home/providers/home_provider.dart';
 import 'package:tigerbay_app/features/packages/providers/packages_provider.dart';
+import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
+import 'package:tigerbay_app/shared/widgets/tiger_bay_emblem.dart';
 
 class PackagesScreen extends ConsumerWidget {
   const PackagesScreen({super.key});
+
+  static const Color _obsidianBg = Color(0xFF050507);
+  static const Color _tonalSurface = Color(0xFF111114);
+  static const Color _ivoryText = Color(0xFFF5F5F7);
+  static const Color _champagne = Color(0xFFD4AF37);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedBranch = ref.watch(selectedBranchProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1012),
+      backgroundColor: _obsidianBg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF141416),
+        backgroundColor: _obsidianBg,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 68,
         leading: Navigator.of(context).canPop()
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: Colors.white, size: 20),
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            : Padding(
-                padding: const EdgeInsets.only(left: 16),
-                child: Center(
+            ? Padding(
+                padding: const EdgeInsets.only(left: 14, top: 8, bottom: 8),
+                child: AppleTouchFeedback(
+                  onTap: () => Navigator.of(context).pop(),
                   child: Container(
-                    width: 32,
-                    height: 32,
+                    width: 34,
+                    height: 34,
                     decoration: BoxDecoration(
-                      color: AppColors.gold.withValues(alpha: 0.15),
+                      color: _tonalSurface,
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        width: 0.5,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.card_giftcard_rounded,
-                      color: AppColors.champagneGold,
-                      size: 16,
-                    ),
+                    child: const Icon(CupertinoIcons.chevron_back,
+                        color: _ivoryText, size: 16),
+                  ),
+                ),
+              )
+            : const Padding(
+                padding: EdgeInsets.only(left: 20),
+                child: Center(
+                  child: TigerBayEmblem(
+                    size: 38,
+                    fallbackIcon: CupertinoIcons.gift,
                   ),
                 ),
               ),
-        title: Text(
-          'VIP Packages',
-          style: GoogleFonts.poppins(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'VIP Packages',
+              style: AppTypography.sfPro(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+                color: _ivoryText,
+              ),
+            ),
+            Text(
+              'PRIVATE CELEBRATIONS',
+              style: AppTypography.sfPro(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.5,
+                color: _champagne,
+              ),
+            ),
+          ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.mark_email_unread_rounded,
-                color: AppColors.gold),
-            tooltip: 'Custom Package Enquiry',
-            onPressed: () => showContactUsModal(
-              context,
-              initialVenue: selectedBranch,
-              initialEnquiryType: 'VIP Lounge Package',
+          Padding(
+            padding: const EdgeInsets.only(right: 18),
+            child: AppleTouchFeedback(
+              onTap: () => showContactUsModal(
+                context,
+                initialVenue: selectedBranch,
+                initialEnquiryType: 'VIP Lounge Package',
+              ),
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: _tonalSurface,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    width: 0.5,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.support_agent_rounded,
+                  color: _champagne,
+                  size: 17,
+                ),
+              ),
             ),
           ),
         ],
@@ -73,48 +123,42 @@ class PackagesScreen extends ConsumerWidget {
 class PackagesViewContent extends ConsumerWidget {
   const PackagesViewContent({super.key});
 
+  static const Color _tonalSurface = Color(0xFF111114);
+  static const Color _ivoryText = Color(0xFFF5F5F7);
+  static const Color _mutedText = Color(0xFF8E8E93);
+  static const Color _champagne = Color(0xFFD4AF37);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedBranch = ref.watch(selectedBranchProvider);
     final packagesAsync = ref.watch(packagesProvider(selectedBranch?.id));
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ── Venue Header Banner ──
         if (selectedBranch != null)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            color: const Color(0xFF141416),
-            child: Row(
-              children: [
-                const Icon(Icons.stars_rounded, color: AppColors.gold, size: 16),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Curated for Tiger Bay ${selectedBranch.title}',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      color: AppColors.gold,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+            child: Text(
+              'CURATED FOR TIGERBAY ${selectedBranch.title.toUpperCase()}',
+              style: AppTypography.sfPro(
+                fontSize: 10.5,
+                color: _champagne,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.4,
+              ),
             ),
           ),
-
-        // ── Package Cards List ──
         Expanded(
           child: packagesAsync.when(
             loading: () => const Center(
               child: CircularProgressIndicator(
-                  color: AppColors.gold, strokeWidth: 2),
+                  color: _champagne, strokeWidth: 2),
             ),
             error: (err, _) => Center(
               child: Text(
-                'Could not load packages: $err',
-                style: GoogleFonts.poppins(color: AppColors.textSecondary),
+                'Could not load packages',
+                style: AppTypography.sfPro(color: _mutedText),
               ),
             ),
             data: (packages) {
@@ -122,13 +166,13 @@ class PackagesViewContent extends ConsumerWidget {
                 return Center(
                   child: Text(
                     'No packages listed for this branch yet.',
-                    style: GoogleFonts.poppins(color: AppColors.textSecondary),
+                    style: AppTypography.sfPro(color: _mutedText),
                   ),
                 );
               }
 
               return ListView.separated(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
                 physics: const BouncingScrollPhysics(),
                 itemCount: packages.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 18),
@@ -161,42 +205,36 @@ class _PackageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF16171B),
-        borderRadius: BorderRadius.circular(22),
+        color: PackagesViewContent._tonalSurface,
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: package.badge != null
-              ? AppColors.gold.withValues(alpha: 0.5)
-              : AppColors.border,
-          width: package.badge != null ? 1.2 : 0.8,
+              ? PackagesViewContent._champagne.withValues(alpha: 0.35)
+              : Colors.white.withValues(alpha: 0.08),
+          width: 0.6,
         ),
-        boxShadow: package.badge != null
-            ? [
-                BoxShadow(
-                  color: AppColors.gold.withValues(alpha: 0.08),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Package Image Header ──
           Stack(
             children: [
               SizedBox(
-                height: 170,
+                height: 180,
                 width: double.infinity,
-                child: Image.network(
-                  package.imageUrl,
+                child: CachedNetworkImage(
+                  imageUrl: package.imageUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: const Color(0xFF22242B),
+                  memCacheWidth: 960,
+                  fadeInDuration: const Duration(milliseconds: 180),
+                  placeholder: (_, __) =>
+                      Container(color: const Color(0xFF17171B)),
+                  errorWidget: (_, __, ___) => Container(
+                    color: const Color(0xFF17171B),
                     child: const Center(
-                      child: Icon(Icons.room_service_rounded,
-                          color: AppColors.gold, size: 40),
+                      child: Icon(CupertinoIcons.gift,
+                          color: PackagesViewContent._champagne, size: 36),
                     ),
                   ),
                 ),
@@ -209,13 +247,13 @@ class _PackageCard extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       colors: [
                         Colors.transparent,
-                        const Color(0xFF16171B).withValues(alpha: 0.95),
+                        PackagesViewContent._tonalSurface.withValues(alpha: 0.96),
                       ],
+                      stops: const [0.35, 1.0],
                     ),
                   ),
                 ),
               ),
-              // Badge
               if (package.badge != null)
                 Positioned(
                   top: 14,
@@ -224,66 +262,47 @@ class _PackageCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.gold,
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.gold.withValues(alpha: 0.4),
-                          blurRadius: 8,
-                        ),
-                      ],
+                      color: PackagesViewContent._champagne,
+                      borderRadius: BorderRadius.circular(100),
                     ),
                     child: Text(
                       package.badge!,
-                      style: GoogleFonts.poppins(
+                      style: AppTypography.sfPro(
                         fontSize: 10,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: Colors.black,
                         letterSpacing: 0.8,
                       ),
                     ),
                   ),
                 ),
-              // Price Tag
               Positioned(
                 bottom: 12,
-                right: 14,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: AppColors.gold,
-                      width: 1,
-                    ),
-                  ),
-                  child: Text(
-                    package.priceFormatted,
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.gold,
-                    ),
+                right: 16,
+                child: Text(
+                  package.priceFormatted,
+                  style: AppTypography.sfPro(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                    color: PackagesViewContent._champagne,
                   ),
                 ),
               ),
-              // Guest count
               Positioned(
                 bottom: 14,
-                left: 14,
+                left: 16,
                 child: Row(
                   children: [
-                    const Icon(Icons.group_rounded,
-                        color: Colors.white, size: 15),
-                    const SizedBox(width: 5),
+                    const Icon(CupertinoIcons.person_2,
+                        color: PackagesViewContent._ivoryText, size: 15),
+                    const SizedBox(width: 6),
                     Text(
                       package.guestCount,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                      style: AppTypography.sfPro(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: PackagesViewContent._ivoryText,
                       ),
                     ),
                   ],
@@ -291,49 +310,46 @@ class _PackageCard extends StatelessWidget {
               ),
             ],
           ),
-
-          // ── Package Content ──
           Padding(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   package.title,
-                  style: GoogleFonts.poppins(
-                    fontSize: 17,
+                  style: AppTypography.sfPro(
+                    fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    letterSpacing: -0.4,
+                    color: PackagesViewContent._ivoryText,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   package.subtitle,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
+                  style: AppTypography.sfPro(
+                    fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.gold,
+                    color: PackagesViewContent._champagne,
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   package.description,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12.5,
-                    color: AppColors.textSecondary,
-                    height: 1.4,
+                  style: AppTypography.sfPro(
+                    fontSize: 13,
+                    color: PackagesViewContent._mutedText,
+                    height: 1.45,
                   ),
                 ),
-                const SizedBox(height: 14),
-
-                // Inclusions checklist
+                const SizedBox(height: 16),
                 Text(
-                  'WHAT’S INCLUDED',
-                  style: GoogleFonts.poppins(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textHint,
-                    letterSpacing: 1.0,
+                  'INCLUDED',
+                  style: AppTypography.sfPro(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: PackagesViewContent._mutedText,
+                    letterSpacing: 1.3,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -343,27 +359,22 @@ class _PackageCard extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          margin: const EdgeInsets.only(top: 2),
-                          padding: const EdgeInsets.all(2),
-                          decoration: const BoxDecoration(
-                            color: AppColors.gold,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.check_rounded,
-                            size: 11,
-                            color: Colors.black,
+                        const Padding(
+                          padding: EdgeInsets.only(top: 3),
+                          child: Icon(
+                            CupertinoIcons.checkmark_alt,
+                            size: 13,
+                            color: PackagesViewContent._champagne,
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             item,
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              color: Colors.white,
-                              height: 1.3,
+                            style: AppTypography.sfPro(
+                              fontSize: 12.5,
+                              color: PackagesViewContent._ivoryText,
+                              height: 1.35,
                             ),
                           ),
                         ),
@@ -372,41 +383,35 @@ class _PackageCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 18),
-
-                // Book / Enquire Button
-                SizedBox(
-                  width: double.infinity,
-                  height: 46,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.gold,
-                      foregroundColor: Colors.black,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                AppleTouchFeedback(
+                  onTap: () => showContactUsModal(
+                    context,
+                    initialVenue: branch,
+                    initialPackage: package.title,
+                    initialEnquiryType: 'VIP Lounge Package',
+                  ),
+                  child: Container(
+                    width: double.infinity,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [
+                          Color(0xFFE5C068),
+                          Color(0xFFB38927),
+                        ],
                       ),
-                      elevation: 0,
+                      borderRadius: BorderRadius.circular(100),
                     ),
-                    onPressed: () => showContactUsModal(
-                      context,
-                      initialVenue: branch,
-                      initialPackage: package.title,
-                      initialEnquiryType: 'VIP Lounge Package',
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.bookmark_add_rounded,
-                            size: 16, color: Colors.black),
-                        const SizedBox(width: 8),
-                        Text(
-                          'BOOK / ENQUIRE PACKAGE',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8,
-                          ),
+                    child: Center(
+                      child: Text(
+                        'Enquire Package',
+                        style: AppTypography.sfPro(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                          color: const Color(0xFF050507),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

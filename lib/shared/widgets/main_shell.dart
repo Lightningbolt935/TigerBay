@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:tigerbay_app/core/constants/app_colors.dart';
 import 'package:tigerbay_app/core/constants/app_routes.dart';
 import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/features/auth/providers/profile_state_provider.dart';
@@ -86,8 +85,15 @@ class _MainShellState extends ConsumerState<MainShell> {
   Widget build(BuildContext context) {
     // ── Navigate to Membership Paywall when Plan Expires while inside shell ───
     ref.listen<bool>(isMembershipExpiredProvider, (previous, isExpired) {
-      if (isExpired) {
-        debugPrint('[TigerBay MainShell] Plan expired while in app! Redirecting to membership wall...');
+      final profileState = ref.read(profileStateProvider);
+      final isActive = profileState.profile?.isMembershipActive ?? true;
+      if (previous == false &&
+          isExpired &&
+          profileState.isReady &&
+          profileState.profile != null &&
+          !isActive) {
+        debugPrint(
+            '[TigerBay MainShell] Plan expired while in app! Redirecting to membership wall...');
         context.go(AppRoutes.membershipPaywall);
       }
     });
@@ -95,39 +101,39 @@ class _MainShellState extends ConsumerState<MainShell> {
     final currentIndex = _currentIndex(context);
 
     return Scaffold(
-      backgroundColor: AppColors.brandBlack,
+      backgroundColor: const Color(0xFF050507),
       extendBody: true,
       body: widget.child,
       bottomNavigationBar: SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        minimum: const EdgeInsets.fromLTRB(18, 0, 18, 14),
         child: Container(
-          height: 68,
+          height: 64,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(34),
+            borderRadius: BorderRadius.circular(32),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.45),
-                blurRadius: 32,
-                spreadRadius: -4,
-                offset: const Offset(0, 12),
+                color: Colors.black.withValues(alpha: 0.55),
+                blurRadius: 28,
+                spreadRadius: -2,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(34),
+            borderRadius: BorderRadius.circular(32),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
+              filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
               child: Container(
                 decoration: BoxDecoration(
-                  color: AppColors.glassBackground,
-                  borderRadius: BorderRadius.circular(34),
+                  color: const Color(0xD80D0D10),
+                  borderRadius: BorderRadius.circular(32),
                   border: Border.all(
-                    color: AppColors.glassBorder,
-                    width: 0.8,
+                    color: Colors.white.withValues(alpha: 0.12),
+                    width: 0.6,
                   ),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: List.generate(_items.length, (i) {
@@ -136,7 +142,7 @@ class _MainShellState extends ConsumerState<MainShell> {
 
                     return Expanded(
                       child: AppleTouchFeedback(
-                        pressedScale: 0.92,
+                        pressedScale: 0.93,
                         onTap: () {
                           if (!isSelected) {
                             HapticFeedback.selectionClick();
@@ -148,46 +154,42 @@ class _MainShellState extends ConsumerState<MainShell> {
                           curve: Curves.easeOutCubic,
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? AppColors.gold.withValues(alpha: 0.16)
+                                ? Colors.white.withValues(alpha: 0.09)
                                 : Colors.transparent,
-                            borderRadius: BorderRadius.circular(24),
-                            border: isSelected
-                                ? Border.all(
-                                    color: AppColors.gold.withValues(alpha: 0.35),
-                                    width: 0.8,
-                                  )
-                                : null,
+                            borderRadius: BorderRadius.circular(26),
                           ),
-                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          padding: const EdgeInsets.symmetric(vertical: 5),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               AnimatedScale(
                                 duration: const Duration(milliseconds: 200),
-                                scale: isSelected ? 1.08 : 1.0,
+                                scale: isSelected ? 1.06 : 1.0,
                                 curve: Curves.easeOutBack,
                                 child: Icon(
                                   isSelected ? item.activeIcon : item.icon,
-                                  size: 22,
+                                  size: 21,
                                   color: isSelected
-                                      ? AppColors.gold
-                                      : AppColors.textSecondary,
+                                      ? const Color(0xFFD4AF37)
+                                      : Colors.white.withValues(alpha: 0.48),
                                 ),
                               ),
                               const SizedBox(height: 3),
                               Text(
                                 item.label,
-                                style: AppTypography.caption2.copyWith(
+                                style: AppTypography.sfPro(
                                   fontSize: 10,
                                   fontWeight: isSelected
                                       ? FontWeight.w600
                                       : FontWeight.w400,
                                   color: isSelected
-                                      ? AppColors.gold
-                                      : AppColors.textHint,
-                                  letterSpacing: 0.3,
+                                      ? const Color(0xFFF5F5F7)
+                                      : Colors.white.withValues(alpha: 0.48),
+                                  letterSpacing: -0.1,
                                 ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ],
                           ),

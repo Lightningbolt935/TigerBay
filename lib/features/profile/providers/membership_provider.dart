@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tigerbay_app/core/services/content_cache_service.dart';
 import 'package:tigerbay_app/core/services/stripe_service.dart';
 import 'package:tigerbay_app/data/models/membership_tier_model.dart';
 import 'package:tigerbay_app/data/models/refund_ticket_model.dart';
@@ -13,11 +14,26 @@ import 'package:tigerbay_app/features/auth/providers/profile_state_provider.dart
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// Database-driven tier list from `public.membership_tiers`, ordered by
-/// tier_level ascending.
+/// tier_level ascending. Emits cached tiers immediately on Frame 1.
 final membershipTiersProvider =
-    FutureProvider<List<MembershipTier>>((ref) async {
+    StreamProvider<List<MembershipTier>>((ref) async* {
+  final cached = ContentCacheService.getCachedMembershipTiers();
+  if (cached.isNotEmpty) {
+    yield cached;
+  }
+
   final repo = ref.watch(supabaseRepositoryProvider);
-  return repo.fetchMembershipTiers();
+  try {
+    final fresh = await repo.fetchMembershipTiers();
+    if (fresh.isNotEmpty) {
+      ContentCacheService.cacheMembershipTiers(fresh);
+      yield fresh;
+    } else if (cached.isEmpty) {
+      yield fresh;
+    }
+  } catch (_) {
+    if (cached.isEmpty) rethrow;
+  }
 });
 
 /// Currently selected page index in the PageView swiper.

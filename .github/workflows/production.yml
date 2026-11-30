@@ -308,8 +308,8 @@ jobs:
           APP_SCHEME: ${{ secrets.APP_SCHEME }}
         run: |
           flutter build ios --release --no-codesign \
-            --build-name=2.0.2 \
-            --build-number=122 \
+            --build-name=2.5.0 \
+            --build-number=150 \
             --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}" \
             --dart-define=STRIPE_PUBLISHABLE_KEY="${STRIPE_PUBLISHABLE_KEY}" \

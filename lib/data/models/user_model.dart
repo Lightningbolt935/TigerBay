@@ -47,32 +47,43 @@ class UserProfile {
     this.updatedAt,
   });
 
+  String get _normalizedStatus => membershipStatus.trim().toLowerCase();
+
   /// Whether this user has an active paid membership and can access the app.
-  /// For normal cancellations, benefits remain fully active until `membershipExpiresAt`.
-  /// For refund requests, access is immediately revoked.
+  /// - `'active'` (or `'trialing'`): always active until status changes.
+  /// - `'cancelling'`: active until `membershipExpiresAt`.
+  /// - `'inactive'`, `'expired'`, `'cancelled'`, `'refund_pending'`: inactive.
   bool get isMembershipActive {
-    if (membershipStatus == 'refund_pending') return false;
-    if (membershipStatus != 'active' &&
-        membershipStatus != 'cancelling' &&
-        !membershipCancelAtPeriodEnd) {
+    final status = _normalizedStatus;
+    if (status == 'refund_pending' ||
+        status == 'expired' ||
+        status == 'cancelled' ||
+        status == 'inactive') {
       return false;
     }
-    if (membershipTierId == null || membershipTierId == 0) return false;
-    if (membershipExpiresAt != null &&
-        DateTime.now().isAfter(membershipExpiresAt!)) {
-      return false;
+    if (status == 'active' || status == 'trialing') {
+      return true;
     }
-    return true;
+    if (status == 'cancelling' || membershipCancelAtPeriodEnd) {
+      if (membershipExpiresAt != null &&
+          DateTime.now().isAfter(membershipExpiresAt!)) {
+        return false;
+      }
+      return true;
+    }
+    return false;
   }
 
   /// Whether this user's membership has expired or ended.
   bool get isMembershipExpired {
-    if (membershipStatus == 'expired' ||
-        membershipStatus == 'cancelled' ||
-        membershipStatus == 'refund_pending') {
+    final status = _normalizedStatus;
+    if (status == 'expired' ||
+        status == 'cancelled' ||
+        status == 'refund_pending') {
       return true;
     }
-    if (membershipExpiresAt != null &&
+    if ((status == 'cancelling' || membershipCancelAtPeriodEnd) &&
+        membershipExpiresAt != null &&
         DateTime.now().isAfter(membershipExpiresAt!)) {
       return true;
     }
@@ -81,11 +92,11 @@ class UserProfile {
 
   /// Whether cancellation is scheduled for the end of the current paid billing cycle.
   bool get isCancelScheduled =>
-      membershipCancelAtPeriodEnd || membershipStatus == 'cancelling';
+      membershipCancelAtPeriodEnd || _normalizedStatus == 'cancelling';
 
   /// Whether the user has an active statutory refund request awaiting review.
   /// When true, account enters a restricted state showing only the refund status.
-  bool get isRefundPending => membershipStatus == 'refund_pending';
+  bool get isRefundPending => _normalizedStatus == 'refund_pending';
 
   /// Resolved subscription start date (explicit DB timestamp or 30 days before expiration).
   DateTime? get subscriptionStartDate =>
@@ -195,10 +206,10 @@ class UserProfile {
       homeSiteId: _safeInt(map['home_site_id']),
       membershipTierId: _safeInt(map['membership_tier_id']),
       membershipStatus:
-          (map['membership_status'] as String?) ?? 'inactive',
+          (map['membership_status'] as String?)?.trim().toLowerCase() ?? 'inactive',
       membershipCancelAtPeriodEnd:
           map['membership_cancel_at_period_end'] == true ||
-              map['membership_status'] == 'cancelling',
+              (map['membership_status'] as String?)?.trim().toLowerCase() == 'cancelling',
       stripsBalance: _safeInt(map['strips_balance']) ?? 0,
       memberCode: map['member_code']?.toString(),
       diningPreferences: diningPrefs,
@@ -227,6 +238,7 @@ class UserProfile {
         'home_site_id': homeSiteId,
         'membership_tier_id': membershipTierId,
         'membership_status': membershipStatus,
+        'membership_cancel_at_period_end': membershipCancelAtPeriodEnd,
         'strips_balance': stripsBalance,
         if (memberCode != null) 'member_code': memberCode,
         if (diningPreferences.isNotEmpty) 'dining_preferences': diningPreferences,

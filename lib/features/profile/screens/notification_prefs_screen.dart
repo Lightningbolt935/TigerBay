@@ -138,13 +138,13 @@ class NotificationPrefsScreen extends ConsumerWidget {
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text('LOYALTY & STRIPS', style: AppTypography.sectionHeader),
+            child: Text('LOYALTY & STRIPES', style: AppTypography.sectionHeader),
           ),
           _AppleGroupedCard(
             tiles: [
               _NotifRow(
-                title: 'Points & Strips Updates',
-                subtitle: 'When you earn or redeem Strips',
+                title: 'Points & Stripes Updates',
+                subtitle: 'When you earn or redeem Stripes',
                 value: prefs.loyaltyUpdates,
                 onChanged: (v) => notifier.toggle(_kLoyaltyUpdates, v),
               ),

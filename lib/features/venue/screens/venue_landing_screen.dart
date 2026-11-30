@@ -5,31 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:tigerbay_app/core/constants/app_colors.dart';
 import 'package:tigerbay_app/core/constants/app_routes.dart';
+import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/features/contact/screens/contact_us_screen.dart';
-import 'package:tigerbay_app/features/events/providers/whats_on_provider.dart';
 import 'package:tigerbay_app/features/home/providers/home_provider.dart';
 import 'package:tigerbay_app/features/home/widgets/venue_dashboard_card.dart';
-import 'package:tigerbay_app/features/packages/providers/packages_provider.dart';
 import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// ═══════════════════════════════════════════════════════════════════════════
-/// TigerBay International — Elite Venue Landing Page (Mayfair Luxury Edition)
+/// TigerBay International — Venue Showcase (Minimalist Black & Gold Edition)
 /// ═══════════════════════════════════════════════════════════════════════════
-/// Replaces the cluttered multi-button grid and sprawling text tables with
-/// an ultra-clean, high-converting luxury dining & lounge landing experience:
-/// 1. Cinematic 380px full-bleed parallax gallery with luxury vignette.
-/// 2. Clear visual hierarchy: 1 primary Gold 'Reserve a Table' CTA + 4 sleek
-///    concierge actions (Call, WhatsApp, Directions, Concierge).
-/// 3. Executive Venue Intelligence Card: Operating hours + location + VIP line
-///    with zero clutter and full 7-day schedule modal on demand.
-/// 4. "The Tiger Bay Experience" editorial visual showcase (Mixology, Shisha, Cuisine).
-/// 5. Live What's On & VIP Packages preview cards.
-/// 6. Floating luxury bottom reservation dock.
 class VenueLandingScreen extends ConsumerStatefulWidget {
   final Branch? venue;
   final int? branchId;
@@ -45,34 +31,43 @@ class VenueLandingScreen extends ConsumerStatefulWidget {
 }
 
 class _VenueLandingScreenState extends ConsumerState<VenueLandingScreen> {
+  static const Color _obsidianBg = Color(0xFF050507);
+  static const Color _tonalSurface = Color(0xFF111114);
+  static const Color _ivoryText = Color(0xFFF5F5F7);
+  static const Color _champagne = Color(0xFFD4AF37);
+
   late final PageController _pageController;
   int _currentImageIndex = 0;
   Timer? _autoSlideTimer;
 
   static const List<Map<String, String>> _curatedExperiences = [
     {
-      'title': 'Signature Mixology & Cocktails',
+      'title': 'Signature Mixology',
       'category': 'DRINKS',
-      'url': 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&q=80',
-      'description': 'Masterfully shaken artisan cocktails and bespoke alcohol-free infusions.',
+      'url':
+          'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&q=80',
+      'description': 'Artisan cocktails & botanical infusions.',
     },
     {
-      'title': 'Savacco VIP Shisha Experience',
+      'title': 'Savacco VIP Shisha',
       'category': 'SHISHA',
-      'url': 'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800&q=80',
-      'description': 'Exclusive Savacco, Starbuzz, and frozen Russian ice-pipe blends.',
+      'url':
+          'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800&q=80',
+      'description': 'Exclusive Savacco & Russian pipe blends.',
     },
     {
-      'title': 'Charcoal Tandoor & Indo-Chinese',
-      'category': 'CUISINE',
-      'url': 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=800&q=80',
-      'description': 'Sizzling tandoori grills, rich curries, and spicy Indo-Chinese appetizers.',
+      'title': 'Charcoal Grill & Cuisine',
+      'category': 'DINING',
+      'url':
+          'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=800&q=80',
+      'description': 'Sizzling tandoor & Indo-Chinese plates.',
     },
     {
-      'title': 'Velvet VIP Booths & DJ Nights',
-      'category': 'AMBIANCE',
-      'url': 'https://images.unsplash.com/photo-1572116469696-31de0f17cc34?w=800&q=80',
-      'description': 'Intimate low-lit leather booths with mood lighting and live DJ soundscapes.',
+      'title': 'Private VIP Booths',
+      'category': 'LOUNGE',
+      'url':
+          'https://images.unsplash.com/photo-1572116469696-31de0f17cc34?w=800&q=80',
+      'description': 'Low-lit leather booths & curated DJs.',
     },
   ];
 
@@ -87,7 +82,8 @@ class _VenueLandingScreenState extends ConsumerState<VenueLandingScreen> {
     _autoSlideTimer?.cancel();
     _autoSlideTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!mounted || !_pageController.hasClients) return;
-      final imagesCount = (widget.venue?.effectiveImages.length ?? 3).clamp(1, 10);
+      final imagesCount =
+          (widget.venue?.effectiveImages.length ?? 3).clamp(1, 10);
       final next = (_currentImageIndex + 1) % imagesCount;
       _pageController.animateToPage(
         next,
@@ -116,1017 +112,508 @@ class _VenueLandingScreenState extends ConsumerState<VenueLandingScreen> {
         );
 
     final images = venue.effectiveImages;
-    final eventsAsync = ref.watch(whatsOnEventsProvider(venue.id));
-    final packagesAsync = ref.watch(packagesProvider(venue.id));
 
     return Scaffold(
-      backgroundColor: const Color(0xFF090A0C),
-      body: Stack(
-        children: [
-          CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              // ── 1. Cinematic Hero Header ─────────────────────────────────────
-              SliverAppBar(
-                expandedHeight: 370,
-                pinned: true,
-                elevation: 0,
-                backgroundColor: const Color(0xFF101115),
-                leading: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: AppleTouchFeedback(
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      Navigator.of(context).maybePop();
-                    },
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: Colors.white,
-                          size: 16,
-                        ),
-                      ),
+      backgroundColor: _obsidianBg,
+      body: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
+        slivers: [
+          // ── 1. Clean Cinematic Hero ─────────────────────────────────────────
+          SliverAppBar(
+            expandedHeight: 290,
+            pinned: true,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            backgroundColor: _obsidianBg,
+            surfaceTintColor: Colors.transparent,
+            leading: Padding(
+              padding: const EdgeInsets.all(8),
+              child: AppleTouchFeedback(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  Navigator.of(context).maybePop();
+                },
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.60),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      width: 0.5,
+                    ),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      CupertinoIcons.chevron_back,
+                      color: _ivoryText,
+                      size: 16,
                     ),
                   ),
                 ),
-                actions: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    child: AppleTouchFeedback(
-                      onTap: () => showContactUsModal(context, initialVenue: venue),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.65),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: AppColors.gold.withValues(alpha: 0.6),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.headset_mic_rounded,
-                              color: AppColors.champagneGold,
-                              size: 14,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'VIP Concierge',
-                              style: GoogleFonts.poppins(
-                                color: AppColors.champagneGold,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-                flexibleSpace: FlexibleSpaceBar(
-                  background: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      // 3-Image Carousel
-                      PageView.builder(
-                        controller: _pageController,
-                        itemCount: images.length,
-                        onPageChanged: (i) => setState(() => _currentImageIndex = i),
-                        itemBuilder: (context, index) {
-                          return CachedNetworkImage(
-                            imageUrl: images[index],
-                            fit: BoxFit.cover,
-                            placeholder: (_, __) => Container(
-                              color: const Color(0xFF141418),
-                              child: const Center(
-                                child: CircularProgressIndicator(
-                                  color: AppColors.gold,
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            ),
-                            errorWidget: (_, __, ___) => Container(
-                              color: const Color(0xFF141418),
-                              child: const Center(
-                                child: Icon(Icons.storefront_rounded, color: AppColors.gold, size: 40),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-
-                      // Refined Vignette Gradient
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.black.withValues(alpha: 0.5),
-                              Colors.transparent,
-                              Colors.black.withValues(alpha: 0.75),
-                              const Color(0xFF090A0C),
-                            ],
-                            stops: const [0.0, 0.25, 0.72, 1.0],
-                          ),
-                        ),
-                      ),
-
-                      // Carousel Indicator dots
-                      if (images.length > 1)
-                        Positioned(
-                          bottom: 95,
-                          right: 20,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.6),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: List.generate(images.length, (idx) {
-                                final isSelected = _currentImageIndex == idx;
-                                return AnimatedContainer(
-                                  duration: const Duration(milliseconds: 250),
-                                  margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                                  width: isSelected ? 16 : 6,
-                                  height: 6,
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? AppColors.champagneGold
-                                        : Colors.white.withValues(alpha: 0.35),
-                                    borderRadius: BorderRadius.circular(3),
-                                  ),
-                                );
-                              }),
-                            ),
-                          ),
-                        ),
-
-                      // Bottom of Hero: Live Pill + Title + Address
-                      Positioned(
-                        bottom: 18,
-                        left: 20,
-                        right: 20,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              children: [
-                                buildLiveStatusPill(venue),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.5),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: AppColors.gold.withValues(alpha: 0.35),
-                                      width: 0.8,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    (venue.city ?? 'London').toUpperCase(),
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 1.5,
-                                      color: AppColors.champagneGold,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Tiger Bay ${venue.title}',
-                              style: GoogleFonts.playfairDisplay(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                letterSpacing: 0.4,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.location_on_rounded,
-                                  size: 13,
-                                  color: AppColors.champagneGold,
-                                ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    venue.addressFormatted,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      color: Colors.white.withValues(alpha: 0.85),
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 14)),
-
-              // ── 2. Executive Reservation & Concierge Action Dock ────────────
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Column(
-                    children: [
-                      // Hero Primary CTA: Reserve Table
-                      AppleTouchFeedback(
-                        onTap: () {
-                          HapticFeedback.mediumImpact();
-                          context.push(AppRoutes.booking);
-                        },
-                        child: Container(
-                          width: double.infinity,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFE5C568), Color(0xFFC9A84C), Color(0xFFA88934)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.gold.withValues(alpha: 0.35),
-                                blurRadius: 18,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                CupertinoIcons.calendar_today,
-                                color: Color(0xFF121214),
-                                size: 18,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'RESERVE A TABLE & VIP LOUNGE',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.8,
-                                  color: const Color(0xFF121214),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              const Icon(
-                                Icons.arrow_forward_rounded,
-                                color: Color(0xFF121214),
-                                size: 16,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      // Curated 4-Item Concierge Capsule Strip
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _LuxuryConciergeTile(
-                              icon: Icons.phone_in_talk_rounded,
-                              label: 'Call',
-                              onTap: () => launchVenueCall(context, venue),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: _LuxuryConciergeTile(
-                              icon: Icons.chat_bubble_rounded,
-                              label: 'WhatsApp',
-                              onTap: () => launchVenueWhatsApp(context, venue),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: _LuxuryConciergeTile(
-                              icon: Icons.camera_alt_rounded,
-                              label: 'Socials',
-                              onTap: () => launchVenueSocials(context, venue),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: _LuxuryConciergeTile(
-                              icon: Icons.directions_rounded,
-                              label: 'Directions',
-                              onTap: () => launchVenueDirections(context, venue),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: _LuxuryConciergeTile(
-                              icon: Icons.email_outlined,
-                              label: 'Concierge',
-                              onTap: () => showContactUsModal(context, initialVenue: venue),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 16)),
-
-              // ── 3. Quick Experience Shortcuts Pills ─────────────────────────
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 38,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    physics: const BouncingScrollPhysics(),
-                    children: [
-                      _ExperienceFilterPill(
-                        icon: Icons.local_bar_rounded,
-                        label: 'Cocktails & Mixology',
-                        onTap: () => showContactUsModal(context, initialVenue: venue),
-                      ),
-                      const SizedBox(width: 8),
-                      _ExperienceFilterPill(
-                        icon: Icons.flash_on_rounded,
-                        label: "What's On & DJs",
-                        onTap: () => context.push(AppRoutes.whatsOn),
-                      ),
-                      const SizedBox(width: 8),
-                      _ExperienceFilterPill(
-                        icon: Icons.card_giftcard_rounded,
-                        label: 'VIP Celebration Packages',
-                        onTap: () => context.push(AppRoutes.packages),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 18)),
-
-              // ── 4. Executive Venue Details & Operating Hours Card ───────────
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
+            ),
+            actions: [
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: AppleTouchFeedback(
+                  onTap: () => showContactUsModal(context, initialVenue: venue),
                   child: Container(
-                    padding: const EdgeInsets.all(18),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF141519),
-                      borderRadius: BorderRadius.circular(22),
+                      color: Colors.black.withValues(alpha: 0.60),
+                      borderRadius: BorderRadius.circular(100),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        width: 0.8,
+                        color: _champagne.withValues(alpha: 0.40),
+                        width: 0.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.4),
-                          blurRadius: 20,
-                          offset: const Offset(0, 6),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.support_agent_rounded,
+                          color: _champagne,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Concierge',
+                          style: AppTypography.sfPro(
+                            color: _champagne,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),
+                  ),
+                ),
+              ),
+            ],
+            flexibleSpace: FlexibleSpaceBar(
+              background: Stack(
+                fit: StackFit.expand,
+                children: [
+                  PageView.builder(
+                    controller: _pageController,
+                    itemCount: images.length,
+                    onPageChanged: (i) =>
+                        setState(() => _currentImageIndex = i),
+                    itemBuilder: (context, index) {
+                      return CachedNetworkImage(
+                        imageUrl: images[index],
+                        fit: BoxFit.cover,
+                        memCacheWidth: 1080,
+                        fadeInDuration: const Duration(milliseconds: 180),
+                        fadeOutDuration: const Duration(milliseconds: 120),
+                        placeholder: (_, __) =>
+                            Container(color: _tonalSurface),
+                        errorWidget: (_, __, ___) => Container(
+                          color: _tonalSurface,
+                          child: const Center(
+                            child: Icon(
+                              CupertinoIcons.building_2_fill,
+                              color: _champagne,
+                              size: 36,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.40),
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.70),
+                          _obsidianBg,
+                        ],
+                        stops: const [0.0, 0.25, 0.72, 1.0],
+                      ),
+                    ),
+                  ),
+                  if (images.length > 1)
+                    Positioned(
+                      bottom: 24,
+                      right: 20,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(images.length, (idx) {
+                          final isSelected = _currentImageIndex == idx;
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            margin: const EdgeInsets.only(left: 4),
+                            width: isSelected ? 16 : 5,
+                            height: 3,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? _champagne
+                                  : Colors.white.withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                  Positioned(
+                    bottom: 18,
+                    left: 20,
+                    right: 72,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Card Header
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.diamond_outlined,
-                                  color: AppColors.champagneGold,
-                                  size: 16,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'VENUE INTELLIGENCE',
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.4,
-                                    color: AppColors.champagneGold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Text(
-                              'Mayfair Standard',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                color: Colors.white54,
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 16),
-                        const Divider(color: Color(0xFF22242B), height: 1),
-                        const SizedBox(height: 14),
-
-                        // Operating Hours Row
-                        _ExecutiveDetailRow(
-                          icon: Icons.schedule_rounded,
-                          title: 'Operating Hours',
-                          subtitle: 'Today: ${venue.todayHoursFormatted}',
-                          badgeText: venue.isOpenNow ? 'OPEN' : 'CLOSED',
-                          badgeColor: venue.isOpenNow ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
-                          actionLabel: 'Schedule ›',
-                          onAction: () => showVenueWeeklyHoursModal(context, venue),
-                        ),
-
-                        const SizedBox(height: 12),
-                        const Divider(color: Color(0xFF22242B), height: 1),
-                        const SizedBox(height: 12),
-
-                        // Address Row
-                        _ExecutiveDetailRow(
-                          icon: Icons.location_on_rounded,
-                          title: 'Address & Valet',
-                          subtitle: venue.addressFormatted,
-                          actionLabel: 'Directions ›',
-                          onAction: () => launchVenueDirections(context, venue),
-                        ),
-
-                        const SizedBox(height: 12),
-                        const Divider(color: Color(0xFF22242B), height: 1),
-                        const SizedBox(height: 12),
-
-                        // Direct Line & Enquiries Row
-                        _ExecutiveDetailRow(
-                          icon: Icons.phone_rounded,
-                          title: 'Direct Reception',
-                          subtitle: '${venue.phoneFormatted} • ${venue.supportEmail}',
-                          actionLabel: 'Call Now ›',
-                          onAction: () => launchVenueCall(context, venue),
-                        ),
-
-                        if (venue.effectiveWebsite.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          const Divider(color: Color(0xFF22242B), height: 1),
-                          const SizedBox(height: 12),
-                          _ExecutiveDetailRow(
-                            icon: Icons.language_rounded,
-                            title: 'Official Website',
-                            subtitle: venue.effectiveWebsite
-                                .replaceFirst('https://', '')
-                                .replaceFirst('http://', '')
-                                .replaceAll('/', ''),
-                            actionLabel: 'Visit ›',
-                            onAction: () async {
-                              final uri = Uri.parse(venue.effectiveWebsite);
-                              if (await canLaunchUrl(uri)) {
-                                await launchUrl(uri, mode: LaunchMode.externalApplication);
-                              }
-                            },
+                        buildLiveStatusPill(venue),
+                        const SizedBox(height: 8),
+                        Text(
+                          'TigerBay ${venue.title}',
+                          style: AppTypography.sfPro(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                            color: _ivoryText,
+                            letterSpacing: -0.7,
+                            height: 1.1,
                           ),
-                        ],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          venue.addressFormatted,
+                          style: AppTypography.sfPro(
+                            fontSize: 13,
+                            color: Colors.white.withValues(alpha: 0.72),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ],
                     ),
                   ),
-                ),
+                ],
               ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
-
-              // ── 5. "The Tiger Bay Experience" Visual Showcase ──────────────
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'THE TIGER BAY EXPERIENCE',
-                            style: GoogleFonts.outfit(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.4,
-                              color: AppColors.champagneGold,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Artisan Food, Shisha & Lounges',
-                            style: GoogleFonts.playfairDisplay(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                      AppleTouchFeedback(
-                        onTap: () => showContactUsModal(context, initialVenue: venue),
-                        child: Text(
-                          'Enquire ›',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.champagneGold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 220,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: _curatedExperiences.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 12),
-                    itemBuilder: (context, index) {
-                      final item = _curatedExperiences[index];
-                      return _CuratedExperienceCard(item: item);
-                    },
-                  ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
-
-              // ── 6. Live What's On & DJ Nights ────────────────────────────────
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "WHAT'S ON AT ${venue.title.toUpperCase()}",
-                            style: GoogleFonts.outfit(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.4,
-                              color: AppColors.champagneGold,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Upcoming Live Nights',
-                            style: GoogleFonts.playfairDisplay(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                      AppleTouchFeedback(
-                        onTap: () => context.push(AppRoutes.whatsOn),
-                        child: Text(
-                          'See All ›',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.champagneGold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 200,
-                  child: eventsAsync.when(
-                    loading: () => const Center(
-                      child: CircularProgressIndicator(color: AppColors.gold, strokeWidth: 2),
-                    ),
-                    error: (_, __) => const SizedBox.shrink(),
-                    data: (events) {
-                      if (events.isEmpty) {
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF141519),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-                            ),
-                            child: Center(
-                              child: Text(
-                                'Curated weekend live DJ sessions announced weekly.',
-                                style: GoogleFonts.poppins(fontSize: 12, color: Colors.white60),
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-                      return ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                        itemCount: events.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 12),
-                        itemBuilder: (context, index) {
-                          final e = events[index];
-                          return AppleTouchFeedback(
-                            onTap: () => context.push(AppRoutes.whatsOn),
-                            child: Container(
-                              width: 250,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF141519),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  SizedBox(
-                                    height: 110,
-                                    width: double.infinity,
-                                    child: CachedNetworkImage(
-                                      imageUrl: e.imageUrl,
-                                      fit: BoxFit.cover,
-                                      placeholder: (_, __) => Container(color: const Color(0xFF1A1A22)),
-                                      errorWidget: (_, __, ___) => Container(color: const Color(0xFF1A1A22)),
-                                    ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.all(10),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          e.title,
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '${e.dateFormatted} • ${e.category}',
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 11,
-                                            color: AppColors.champagneGold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
-
-              // ── 7. VIP Celebration Packages ─────────────────────────────────
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'VIP PACKAGES & BOOTHS',
-                            style: GoogleFonts.outfit(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.4,
-                              color: AppColors.champagneGold,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Celebrations & Private Lounges',
-                            style: GoogleFonts.playfairDisplay(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                      AppleTouchFeedback(
-                        onTap: () => context.push(AppRoutes.packages),
-                        child: Text(
-                          'View All ›',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.champagneGold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 190,
-                  child: packagesAsync.when(
-                    loading: () => const Center(
-                      child: CircularProgressIndicator(color: AppColors.gold, strokeWidth: 2),
-                    ),
-                    error: (_, __) => const SizedBox.shrink(),
-                    data: (pkgs) {
-                      return ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                        itemCount: pkgs.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 12),
-                        itemBuilder: (context, index) {
-                          final p = pkgs[index];
-                          return AppleTouchFeedback(
-                            onTap: () => showContactUsModal(
-                              context,
-                              initialVenue: venue,
-                              initialPackage: p.title,
-                            ),
-                            child: Container(
-                              width: 250,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF141519),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Stack(
-                                    children: [
-                                      SizedBox(
-                                        height: 100,
-                                        width: double.infinity,
-                                        child: CachedNetworkImage(
-                                          imageUrl: p.imageUrl,
-                                          fit: BoxFit.cover,
-                                          placeholder: (_, __) => Container(color: const Color(0xFF1A1A22)),
-                                          errorWidget: (_, __, ___) => Container(color: const Color(0xFF1A1A22)),
-                                        ),
-                                      ),
-                                      Positioned(
-                                        bottom: 6,
-                                        right: 8,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                          decoration: BoxDecoration(
-                                            color: Colors.black.withValues(alpha: 0.8),
-                                            borderRadius: BorderRadius.circular(6),
-                                            border: Border.all(color: AppColors.gold, width: 0.8),
-                                          ),
-                                          child: Text(
-                                            p.priceFormatted,
-                                            style: GoogleFonts.poppins(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.champagneGold,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.all(10),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          p.title,
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          p.guestCount,
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 11,
-                                            color: AppColors.textSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ),
-
-              // Bottom padding to clear floating reservation bar
-              const SliverToBoxAdapter(child: SizedBox(height: 110)),
-            ],
+            ),
           ),
 
-          // ── Persistent Floating Bottom Reservation Bar ────────────────────
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F1014).withValues(alpha: 0.95),
-                border: Border(
-                  top: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    width: 0.8,
+          const SliverToBoxAdapter(child: SizedBox(height: 18)),
+
+          // ── 2. Primary Brushed Gold Pill CTA + Circular Concierge Medallions ─
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                children: [
+                  AppleTouchFeedback(
+                    onTap: () {
+                      HapticFeedback.mediumImpact();
+                      context.push(AppRoutes.booking);
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFFE5C068),
+                            Color(0xFFD4AF37),
+                            Color(0xFFB38927),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(100),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _champagne.withValues(alpha: 0.24),
+                            blurRadius: 18,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            CupertinoIcons.calendar,
+                            color: _obsidianBg,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 9),
+                          Text(
+                            'Reserve a Table',
+                            style: AppTypography.sfPro(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.25,
+                              color: _obsidianBg,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.7),
-                    blurRadius: 20,
-                    offset: const Offset(0, -6),
+
+                  const SizedBox(height: 18),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: _ConciergeCircleAction(
+                          icon: CupertinoIcons.phone,
+                          label: 'Call',
+                          onTap: () => launchVenueCall(context, venue),
+                        ),
+                      ),
+                      Expanded(
+                        child: _ConciergeCircleAction(
+                          icon: CupertinoIcons.chat_bubble,
+                          label: 'WhatsApp',
+                          onTap: () => launchVenueWhatsApp(context, venue),
+                        ),
+                      ),
+                      Expanded(
+                        child: _ConciergeCircleAction(
+                          icon: CupertinoIcons.location,
+                          label: 'Directions',
+                          onTap: () => launchVenueDirections(context, venue),
+                        ),
+                      ),
+                      Expanded(
+                        child: _ConciergeCircleAction(
+                          icon: Icons.support_agent_rounded,
+                          label: 'Concierge',
+                          onTap: () =>
+                              showContactUsModal(context, initialVenue: venue),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              child: SafeArea(
-                top: false,
-                child: Row(
+            ),
+          ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+          // ── 3. Clean 3-Row Lounge Essentials Card ───────────────────────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: _tonalSurface,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    width: 0.5,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 7,
-                                height: 7,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: venue.isOpenNow ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
-                                ),
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                venue.isOpenNow ? 'OPEN TONIGHT' : 'OPENS 5:00 PM',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 1.2,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            venue.todayHoursFormatted,
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              color: AppColors.champagneGold,
-                            ),
-                          ),
-                        ],
-                      ),
+                    _VenueInfoRow(
+                      icon: CupertinoIcons.clock,
+                      title: 'Today · ${venue.todayHoursFormatted}',
+                      actionLabel: 'Hours',
+                      onAction: () => showVenueWeeklyHoursModal(context, venue),
                     ),
-                    const SizedBox(width: 14),
-                    AppleTouchFeedback(
-                      onTap: () {
-                        HapticFeedback.mediumImpact();
-                        context.push(AppRoutes.booking);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: AppColors.gold,
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.gold.withValues(alpha: 0.35),
-                              blurRadius: 14,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Book Table',
-                              style: GoogleFonts.poppins(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.black,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(
-                              Icons.arrow_forward_rounded,
-                              color: Colors.black,
-                              size: 15,
-                            ),
-                          ],
-                        ),
-                      ),
+                    const SizedBox(height: 14),
+                    Divider(
+                      color: Colors.white.withValues(alpha: 0.06),
+                      height: 1,
+                    ),
+                    const SizedBox(height: 14),
+                    _VenueInfoRow(
+                      icon: CupertinoIcons.location_solid,
+                      title: venue.addressFormatted,
+                      actionLabel: 'Map',
+                      onAction: () => launchVenueDirections(context, venue),
+                    ),
+                    const SizedBox(height: 14),
+                    Divider(
+                      color: Colors.white.withValues(alpha: 0.06),
+                      height: 1,
+                    ),
+                    const SizedBox(height: 14),
+                    _VenueInfoRow(
+                      icon: CupertinoIcons.phone_fill,
+                      title: venue.phoneFormatted,
+                      actionLabel: 'Call',
+                      onAction: () => launchVenueCall(context, venue),
                     ),
                   ],
                 ),
               ),
             ),
           ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: 26)),
+
+          // ── 4. Curated Venue Atmosphere ─────────────────────────────────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Signature Experiences',
+                    style: AppTypography.sfPro(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                      color: _ivoryText,
+                    ),
+                  ),
+                  AppleTouchFeedback(
+                    onTap: () => context.push(AppRoutes.whatsOn),
+                    child: Text(
+                      "What's On ›",
+                      style: AppTypography.sfPro(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: _champagne,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: 12)),
+
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 190,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                physics: const BouncingScrollPhysics(),
+                itemCount: _curatedExperiences.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (context, index) =>
+                    _ExperienceCard(item: _curatedExperiences[index]),
+              ),
+            ),
+          ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: 22)),
+
+          // ── 5. Calm Two-Row Quick Links (What's On / VIP Packages) ──────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: AppleTouchFeedback(
+                      onTap: () => context.push(AppRoutes.packages),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: _tonalSurface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            width: 0.5,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(CupertinoIcons.gift,
+                                size: 17, color: _champagne),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'VIP Packages',
+                                style: AppTypography.sfPro(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: _ivoryText,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: AppleTouchFeedback(
+                      onTap: () => context.go(AppRoutes.menu),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: _tonalSurface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            width: 0.5,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(CupertinoIcons.book,
+                                size: 17, color: _champagne),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Explore Menu',
+                                style: AppTypography.sfPro(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: _ivoryText,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: 48)),
         ],
       ),
     );
   }
 }
 
-// ── Curated Experience Card ───────────────────────────────────────────────────
-
-class _CuratedExperienceCard extends StatelessWidget {
+class _ExperienceCard extends StatelessWidget {
   final Map<String, String> item;
-
-  const _CuratedExperienceCard({required this.item});
+  const _ExperienceCard({required this.item});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 220,
+      width: 210,
       decoration: BoxDecoration(
-        color: const Color(0xFF141519),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        color: _VenueLandingScreenState._tonalSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 0.5,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -1135,8 +622,10 @@ class _CuratedExperienceCard extends StatelessWidget {
             child: CachedNetworkImage(
               imageUrl: item['url']!,
               fit: BoxFit.cover,
-              placeholder: (_, __) => Container(color: const Color(0xFF1A1A22)),
-              errorWidget: (_, __, ___) => Container(color: const Color(0xFF1A1A22)),
+              placeholder: (_, __) =>
+                  Container(color: const Color(0xFF16161B)),
+              errorWidget: (_, __, ___) =>
+                  Container(color: const Color(0xFF16161B)),
             ),
           ),
           Positioned.fill(
@@ -1146,49 +635,38 @@ class _CuratedExperienceCard extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.black.withValues(alpha: 0.2),
+                    Colors.black.withValues(alpha: 0.10),
                     Colors.black.withValues(alpha: 0.88),
                   ],
-                  stops: const [0.3, 1.0],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 10,
-            left: 10,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.75),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: AppColors.gold.withValues(alpha: 0.5), width: 0.8),
-              ),
-              child: Text(
-                item['category']!,
-                style: GoogleFonts.outfit(
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.0,
-                  color: AppColors.champagneGold,
+                  stops: const [0.35, 1.0],
                 ),
               ),
             ),
           ),
           Positioned(
             bottom: 12,
-            left: 12,
-            right: 12,
+            left: 14,
+            right: 14,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
+                  item['category']!,
+                  style: AppTypography.sfPro(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.2,
+                    color: _VenueLandingScreenState._champagne,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
                   item['title']!,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                  style: AppTypography.sfPro(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: _VenueLandingScreenState._ivoryText,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1196,12 +674,11 @@ class _CuratedExperienceCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   item['description']!,
-                  style: GoogleFonts.poppins(
-                    fontSize: 10.5,
+                  style: AppTypography.sfPro(
+                    fontSize: 11.5,
                     color: Colors.white70,
-                    height: 1.25,
                   ),
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -1213,14 +690,12 @@ class _CuratedExperienceCard extends StatelessWidget {
   }
 }
 
-// ── Luxury Concierge Tile ─────────────────────────────────────────────────────
-
-class _LuxuryConciergeTile extends StatelessWidget {
+class _ConciergeCircleAction extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
 
-  const _LuxuryConciergeTile({
+  const _ConciergeCircleAction({
     required this.icon,
     required this.label,
     required this.onTap,
@@ -1230,99 +705,53 @@ class _LuxuryConciergeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppleTouchFeedback(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: const Color(0xFF141519),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08),
-            width: 0.8,
-          ),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: AppColors.champagneGold, size: 18),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: Colors.white.withValues(alpha: 0.9),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              color: _VenueLandingScreenState._tonalSurface,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: _VenueLandingScreenState._champagne
+                    .withValues(alpha: 0.24),
+                width: 0.6,
               ),
             ),
-          ],
-        ),
+            child: Icon(
+              icon,
+              color: _VenueLandingScreenState._champagne,
+              size: 19,
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            label,
+            style: AppTypography.sfPro(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              color: Colors.white.withValues(alpha: 0.80),
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }
 }
 
-// ── Experience Filter Pill ───────────────────────────────────────────────────
-
-class _ExperienceFilterPill extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _ExperienceFilterPill({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AppleTouchFeedback(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: const Color(0xFF141519),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: AppColors.gold.withValues(alpha: 0.3),
-            width: 0.8,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: AppColors.champagneGold, size: 14),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: Colors.white.withValues(alpha: 0.9),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Executive Detail Row ──────────────────────────────────────────────────────
-
-class _ExecutiveDetailRow extends StatelessWidget {
+class _VenueInfoRow extends StatelessWidget {
   final IconData icon;
   final String title;
-  final String subtitle;
-  final String? badgeText;
-  final Color? badgeColor;
   final String actionLabel;
   final VoidCallback onAction;
 
-  const _ExecutiveDetailRow({
+  const _VenueInfoRow({
     required this.icon,
     required this.title,
-    required this.subtitle,
-    this.badgeText,
-    this.badgeColor,
     required this.actionLabel,
     required this.onAction,
   });
@@ -1330,91 +759,30 @@ class _ExecutiveDetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: AppColors.gold.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: AppColors.gold.withValues(alpha: 0.25),
-              width: 0.8,
-            ),
-          ),
-          child: Icon(icon, color: AppColors.champagneGold, size: 17),
-        ),
+        Icon(icon, color: _VenueLandingScreenState._champagne, size: 17),
         const SizedBox(width: 12),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    title,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  if (badgeText != null) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                      decoration: BoxDecoration(
-                        color: (badgeColor ?? AppColors.gold).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        badgeText!,
-                        style: GoogleFonts.outfit(
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w800,
-                          color: badgeColor ?? AppColors.gold,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: GoogleFonts.poppins(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+          child: Text(
+            title,
+            style: AppTypography.sfPro(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+              color: _VenueLandingScreenState._ivoryText,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         AppleTouchFeedback(
           onTap: onAction,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: AppColors.gold.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: AppColors.gold.withValues(alpha: 0.35),
-                width: 0.8,
-              ),
-            ),
-            child: Text(
-              actionLabel,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: AppColors.champagneGold,
-              ),
+          child: Text(
+            '$actionLabel ›',
+            style: AppTypography.sfPro(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: _VenueLandingScreenState._champagne,
             ),
           ),
         ),

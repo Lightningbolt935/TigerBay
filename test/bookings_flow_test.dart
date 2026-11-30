@@ -80,7 +80,7 @@ void main() {
         ProviderScope(
           overrides: [
             userBookingsStreamProvider.overrideWith((ref) => Stream.value([])),
-            branchesProvider.overrideWith((ref) async => []),
+            branchesProvider.overrideWith((ref) => Stream.value([])),
           ],
           child: const MaterialApp(
             home: MyBookingsScreen(),
@@ -129,7 +129,7 @@ void main() {
           overrides: [
             userBookingsStreamProvider
                 .overrideWith((ref) => Stream.value([sampleBooking])),
-            branchesProvider.overrideWith((ref) async => []),
+            branchesProvider.overrideWith((ref) => Stream.value([])),
           ],
           child: const MaterialApp(
             home: MyBookingsScreen(),

@@ -134,9 +134,10 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
         '${booking.bookingDate.day} ${_months[booking.bookingDate.month]} ${booking.bookingDate.year}';
 
     return Scaffold(
-      backgroundColor: AppColors.brandBlack,
+      backgroundColor: const Color(0xFF050507),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: const Color(0xFF050507),
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: AppleTouchFeedback(
@@ -148,46 +149,53 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
               context.go(AppRoutes.myBookings);
             }
           },
-          child: const Padding(
-            padding: EdgeInsets.only(left: 12),
-            child: Icon(
-              CupertinoIcons.chevron_back,
-              size: 22,
-              color: AppColors.textPrimary,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 14, top: 8, bottom: 8),
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: const Color(0xFF111114),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 0.5,
+                ),
+              ),
+              child: const Icon(
+                CupertinoIcons.chevron_back,
+                size: 16,
+                color: Color(0xFFF5F5F7),
+              ),
             ),
           ),
         ),
         title: Text(
           'Reservation Details',
-          style: AppTypography.headline.copyWith(
+          style: AppTypography.sfPro(
             fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.3,
+            color: const Color(0xFFF5F5F7),
           ),
         ),
         centerTitle: true,
       ),
       body: ListView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 40),
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 40),
         children: [
           // ── Main Luxury Card ─────────────────────────────────────────────
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
+              color: const Color(0xFF111114),
+              borderRadius: BorderRadius.circular(22),
               border: Border.all(
                 color: Colors.white.withValues(alpha: 0.08),
+                width: 0.5,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.5),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

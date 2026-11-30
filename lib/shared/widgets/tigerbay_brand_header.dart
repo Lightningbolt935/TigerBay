@@ -1,32 +1,39 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:tigerbay_app/core/constants/app_colors.dart';
 import 'package:tigerbay_app/core/constants/app_routes.dart';
+import 'package:tigerbay_app/core/theme/app_typography.dart';
+import 'package:tigerbay_app/shared/widgets/tiger_bay_emblem.dart';
 
 /// ═══════════════════════════════════════════════════════════════════════════
-/// TigerBay International — Brand Header Widget
+/// TigerBay International — Apple Obsidian Brand Header Widget
 /// ═══════════════════════════════════════════════════════════════════════════
-/// Reusable branded header showing the TigerBay logo, brand name in brandRed,
-/// and "INTERNATIONAL" subtitle in gold. Used in every screen's AppBar.
 class TigerBayBrandHeader extends StatelessWidget {
   final bool showBackButton;
   final List<Widget>? actions;
+  final String? subtitle;
 
   const TigerBayBrandHeader({
     super.key,
     this.showBackButton = false,
     this.actions,
+    this.subtitle,
   });
+
+  static const Color _obsidianBg = Color(0xFF050507);
+  static const Color _ivoryText = Color(0xFFF5F5F7);
+  static const Color _champagne = Color(0xFFD4AF37);
+  static const Color _tonalSurface = Color(0xFF111114);
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.brandBlack,
+      color: _obsidianBg,
       padding: EdgeInsets.only(
-        top: MediaQuery.of(context).padding.top + 8,
-        left: 16,
-        right: 16,
-        bottom: 12,
+        top: MediaQuery.of(context).padding.top + 14,
+        left: 20,
+        right: 20,
+        bottom: 14,
       ),
       child: Row(
         children: [
@@ -39,72 +46,55 @@ class TigerBayBrandHeader extends StatelessWidget {
                   context.go(AppRoutes.home);
                 }
               },
-              child: const Padding(
-                padding: EdgeInsets.only(right: 12),
-                child: Icon(
-                  Icons.arrow_back_ios_rounded,
-                  color: AppColors.textPrimary,
-                  size: 20,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: _tonalSurface,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      width: 0.5,
+                    ),
+                  ),
+                  child: const Icon(
+                    CupertinoIcons.chevron_back,
+                    color: _ivoryText,
+                    size: 16,
+                  ),
                 ),
               ),
             ),
 
-          // Logo image
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              color: AppColors.brandBlack,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Image.asset(
-              'assets/images/tigerbay_logo.png',
-              width: 32,
-              height: 32,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.local_fire_department_rounded,
-                  color: AppColors.brandRed,
-                  size: 20,
-                ),
-              ),
-            ),
-          ),
+          // Softly Blended TigerBay Emblem
+          const TigerBayEmblem(size: 38),
 
-          const SizedBox(width: 10),
+          const SizedBox(width: 11),
 
-          // Brand text stack
-          const Column(
+          // Brand text stack (Unified SF Pro)
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'TigerBay',
-                style: TextStyle(
-                  fontFamily: 'Poppins',
+                style: AppTypography.sfPro(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.brandRed,
-                  letterSpacing: 2,
-                  height: 1.2,
+                  color: const Color(0xFFE2231A),
+                  letterSpacing: -0.6,
+                  height: 1.15,
                 ),
               ),
               Text(
-                'INTERNATIONAL',
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 12,
+                (subtitle ?? 'INTERNATIONAL').toUpperCase(),
+                style: AppTypography.sfPro(
+                  fontSize: 9.5,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.gold,
-                  letterSpacing: 4,
+                  color: _champagne,
+                  letterSpacing: 2.0,
                   height: 1.2,
                 ),
               ),
@@ -125,11 +115,13 @@ class TigerBayBrandHeader extends StatelessWidget {
 class TigerBayAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showBackButton;
   final List<Widget>? actions;
+  final String? subtitle;
 
   const TigerBayAppBar({
     super.key,
     this.showBackButton = false,
     this.actions,
+    this.subtitle,
   });
 
   @override
@@ -140,6 +132,7 @@ class TigerBayAppBar extends StatelessWidget implements PreferredSizeWidget {
     return TigerBayBrandHeader(
       showBackButton: showBackButton,
       actions: actions,
+      subtitle: subtitle,
     );
   }
 }

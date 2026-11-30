@@ -1165,7 +1165,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           ],
         ),
         content: Text(
-          'This action is permanent and cannot be undone. All your membership privileges, VIP tier, active bookings, and loyalty strips will be permanently erased.',
+          'This action is permanent and cannot be undone. All your membership privileges, VIP tier, active bookings, and loyalty stripes will be permanently erased.',
           style: GoogleFonts.poppins(
             fontSize: 13,
             color: AppColors.textSecondary,
@@ -1268,32 +1268,47 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         : 'Select Venue';
 
     return Scaffold(
-      backgroundColor: AppColors.brandBlack,
+      backgroundColor: const Color(0xFF050507),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: const Color(0xFF050507),
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: AppleTouchFeedback(
           onTap: () => Navigator.pop(context),
-          child: const Padding(
-            padding: EdgeInsets.only(left: 12),
-            child: Icon(
-              CupertinoIcons.chevron_back,
-              size: 22,
-              color: AppColors.textPrimary,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 14, top: 8, bottom: 8),
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: const Color(0xFF111114),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 0.5,
+                ),
+              ),
+              child: const Icon(
+                CupertinoIcons.chevron_back,
+                size: 16,
+                color: Color(0xFFF5F5F7),
+              ),
             ),
           ),
         ),
         title: Text(
           'Edit Profile',
-          style: AppTypography.headline.copyWith(
-            color: AppColors.textPrimary,
+          style: AppTypography.sfPro(
+            color: const Color(0xFFF5F5F7),
             fontSize: 17,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.3,
           ),
         ),
         centerTitle: true,
         actions: [
-          // ── Apple Top-Right "Save" Action Button ─────────────────────────
+          // ── Top-Right Brushed Gold "Save" Action ─────────────────────────
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: AppleTouchFeedback(
@@ -1303,18 +1318,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: profileState.isSaving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          color: AppColors.champagneGold,
-                          strokeWidth: 2,
-                        ),
+                    ? const CupertinoActivityIndicator(
+                        color: Color(0xFFD4AF37),
                       )
                     : Text(
                         'Save',
-                        style: AppTypography.headline.copyWith(
-                          color: AppColors.champagneGold,
+                        style: AppTypography.sfPro(
+                          color: const Color(0xFFD4AF37),
                           fontWeight: FontWeight.w600,
                           fontSize: 16,
                         ),
@@ -1329,11 +1339,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         onTap: () => FocusScope.of(context).unfocus(),
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(18, 16, 18, bottomSafePadding + 64),
+          padding: EdgeInsets.fromLTRB(20, 20, 20, bottomSafePadding + 64),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── Apple Avatar Inset ──────────────────────────────────────────
+              // ── Avatar Showcase ────────────────────────────────────────────
               Center(
                 child: Column(
                   children: [
@@ -1347,13 +1357,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: AppColors.champagneGold,
-                                width: 2.2,
+                                color: const Color(0xFFD4AF37),
+                                width: 1.6,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.gold.withValues(alpha: 0.2),
-                                  blurRadius: 16,
+                                  color: const Color(0xFFD4AF37)
+                                      .withValues(alpha: 0.18),
+                                  blurRadius: 18,
                                   spreadRadius: 1,
                                 ),
                               ],
@@ -1380,7 +1391,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                       color: Colors.black.withValues(alpha: 0.5),
                                       alignment: Alignment.center,
                                       child: const CupertinoActivityIndicator(
-                                        color: AppColors.champagneGold,
+                                        color: Color(0xFFD4AF37),
                                         radius: 12,
                                       ),
                                     ),
@@ -1395,10 +1406,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               width: 30,
                               height: 30,
                               decoration: BoxDecoration(
-                                color: AppColors.gold,
+                                color: const Color(0xFFD4AF37),
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: AppColors.brandBlack,
+                                  color: const Color(0xFF050507),
                                   width: 2,
                                 ),
                               ),
@@ -1415,8 +1426,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     const SizedBox(height: 10),
                     Text(
                       'Tap avatar to change photo',
-                      style: AppTypography.caption1.copyWith(
-                        color: AppColors.gold,
+                      style: AppTypography.sfPro(
+                        fontSize: 12,
+                        color: const Color(0xFFD4AF37),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -1426,19 +1438,27 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
               const SizedBox(height: 28),
 
-              // ── Section 1: ACCOUNT DETAILS (Apple Inset Group) ──────────────
+              // ── Section 1: ACCOUNT DETAILS (Black & Gold Inset) ────────────
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
                   'ACCOUNT DETAILS',
-                  style: AppTypography.sectionHeader,
+                  style: AppTypography.sfPro(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.4,
+                    color: const Color(0xFF8E8E93),
+                  ),
                 ),
               ),
               Container(
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.glassBorder, width: 0.8),
+                  color: const Color(0xFF111114),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    width: 0.5,
+                  ),
                 ),
                 child: Column(
                   children: [
@@ -1448,8 +1468,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       hint: 'Your full name',
                       inputType: TextInputType.name,
                     ),
-                    const Divider(
-                        height: 1, indent: 16, color: AppColors.glassBorder),
+                    Divider(
+                        height: 0.5,
+                        thickness: 0.5,
+                        indent: 16,
+                        color: Colors.white.withValues(alpha: 0.08)),
                     _AppleInputField(
                       label: 'Email',
                       controller: _emailController,
@@ -1459,8 +1482,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       actionLabel: 'Change',
                       onActionTap: _showChangeEmailSheet,
                     ),
-                    const Divider(
-                        height: 1, indent: 16, color: AppColors.glassBorder),
+                    Divider(
+                        height: 0.5,
+                        thickness: 0.5,
+                        indent: 16,
+                        color: Colors.white.withValues(alpha: 0.08)),
                     _AppleInputField(
                       label: 'Mobile Number',
                       controller: _phoneController,
@@ -1477,27 +1503,36 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 padding: const EdgeInsets.only(left: 12, top: 6),
                 child: Text(
                   'Tap Change to securely update your verified credentials via OTP.',
-                  style: AppTypography.caption2.copyWith(
-                    color: AppColors.textHint,
+                  style: AppTypography.sfPro(
+                    fontSize: 11.5,
+                    color: const Color(0xFF8E8E93),
                   ),
                 ),
               ),
 
               const SizedBox(height: 24),
 
-              // ── Section 2: PERSONAL DETAILS (Apple Inset Group) ─────────────
+              // ── Section 2: PERSONAL DETAILS (Black & Gold Inset) ───────────
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
                   'PERSONAL DETAILS',
-                  style: AppTypography.sectionHeader,
+                  style: AppTypography.sfPro(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.4,
+                    color: const Color(0xFF8E8E93),
+                  ),
                 ),
               ),
               Container(
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.glassBorder, width: 0.8),
+                  color: const Color(0xFF111114),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    width: 0.5,
+                  ),
                 ),
                 child: Column(
                   children: [
@@ -1511,9 +1546,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           children: [
                             Text(
                               'Date of Birth',
-                              style: AppTypography.body.copyWith(
+                              style: AppTypography.sfPro(
                                 fontSize: 15,
-                                color: AppColors.textSecondary,
+                                color: const Color(0xFF8E8E93),
                               ),
                             ),
                             const Spacer(),
@@ -1522,25 +1557,28 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                   ? 'Select Date'
                                   : DateFormat('dd MMM yyyy')
                                       .format(_selectedDob!),
-                              style: AppTypography.body.copyWith(
+                              style: AppTypography.sfPro(
                                 fontSize: 15,
                                 color: _selectedDob == null
-                                    ? AppColors.textHint
-                                    : AppColors.textPrimary,
+                                    ? const Color(0xFF636366)
+                                    : const Color(0xFFF5F5F7),
                               ),
                             ),
                             const SizedBox(width: 8),
                             const Icon(
                               CupertinoIcons.chevron_right,
-                              size: 16,
-                              color: AppColors.textHint,
+                              size: 15,
+                              color: Color(0xFF8E8E93),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    const Divider(
-                        height: 1, indent: 16, color: AppColors.glassBorder),
+                    Divider(
+                        height: 0.5,
+                        thickness: 0.5,
+                        indent: 16,
+                        color: Colors.white.withValues(alpha: 0.08)),
 
                     // Gender Row
                     AppleTouchFeedback(
@@ -1552,33 +1590,36 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           children: [
                             Text(
                               'Gender',
-                              style: AppTypography.body.copyWith(
+                              style: AppTypography.sfPro(
                                 fontSize: 15,
-                                color: AppColors.textSecondary,
+                                color: const Color(0xFF8E8E93),
                               ),
                             ),
                             const Spacer(),
                             Text(
                               _selectedGender ?? 'Select Gender',
-                              style: AppTypography.body.copyWith(
+                              style: AppTypography.sfPro(
                                 fontSize: 15,
                                 color: _selectedGender == null
-                                    ? AppColors.textHint
-                                    : AppColors.textPrimary,
+                                    ? const Color(0xFF636366)
+                                    : const Color(0xFFF5F5F7),
                               ),
                             ),
                             const SizedBox(width: 8),
                             const Icon(
                               CupertinoIcons.chevron_right,
-                              size: 16,
-                              color: AppColors.textHint,
+                              size: 15,
+                              color: Color(0xFF8E8E93),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    const Divider(
-                        height: 1, indent: 16, color: AppColors.glassBorder),
+                    Divider(
+                        height: 0.5,
+                        thickness: 0.5,
+                        indent: 16,
+                        color: Colors.white.withValues(alpha: 0.08)),
 
                     // Preferred Home Lounge Row
                     AppleTouchFeedback(
@@ -1594,26 +1635,26 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           children: [
                             Text(
                               'Preferred Lounge',
-                              style: AppTypography.body.copyWith(
+                              style: AppTypography.sfPro(
                                 fontSize: 15,
-                                color: AppColors.textSecondary,
+                                color: const Color(0xFF8E8E93),
                               ),
                             ),
                             const Spacer(),
                             Text(
                               homeBranchName,
-                              style: AppTypography.body.copyWith(
+                              style: AppTypography.sfPro(
                                 fontSize: 15,
                                 color: _selectedHomeSiteId == null
-                                    ? AppColors.textHint
-                                    : AppColors.textPrimary,
+                                    ? const Color(0xFF636366)
+                                    : const Color(0xFFF5F5F7),
                               ),
                             ),
                             const SizedBox(width: 8),
                             const Icon(
                               CupertinoIcons.chevron_right,
-                              size: 16,
-                              color: AppColors.textHint,
+                              size: 15,
+                              color: Color(0xFF8E8E93),
                             ),
                           ],
                         ),
@@ -1625,29 +1666,38 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
               const SizedBox(height: 24),
 
-              // ── Section 3: DINING & LOUNGE PREFERENCES ──────────────────────
+              // ── Section 3: DINING & LOUNGE PREFERENCES ─────────────────────
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
                   'DINING & LOUNGE PREFERENCES',
-                  style: AppTypography.sectionHeader,
+                  style: AppTypography.sfPro(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.4,
+                    color: const Color(0xFF8E8E93),
+                  ),
                 ),
               ),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.glassBorder, width: 0.8),
+                  color: const Color(0xFF111114),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    width: 0.5,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Inform lounge hosts of dietary restrictions and preferred seating.',
-                      style: AppTypography.caption1.copyWith(
-                        color: AppColors.textSecondary,
+                      style: AppTypography.sfPro(
+                        fontSize: 12.5,
+                        color: const Color(0xFF8E8E93),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -1673,14 +1723,15 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                 horizontal: 14, vertical: 8),
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? AppColors.gold.withValues(alpha: 0.16)
-                                  : AppColors.brandBlack,
-                              borderRadius: BorderRadius.circular(12),
+                                  ? const Color(0xFFD4AF37)
+                                      .withValues(alpha: 0.14)
+                                  : const Color(0xFF050507),
+                              borderRadius: BorderRadius.circular(100),
                               border: Border.all(
                                 color: isSelected
-                                    ? AppColors.champagneGold
-                                    : AppColors.glassBorder,
-                                width: isSelected ? 1.4 : 0.8,
+                                    ? const Color(0xFFD4AF37)
+                                    : Colors.white.withValues(alpha: 0.08),
+                                width: isSelected ? 0.8 : 0.5,
                               ),
                             ),
                             child: Row(
@@ -1689,17 +1740,18 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                 if (isSelected) ...[
                                   const Icon(
                                     CupertinoIcons.checkmark_alt,
-                                    size: 14,
-                                    color: AppColors.champagneGold,
+                                    size: 13,
+                                    color: Color(0xFFD4AF37),
                                   ),
                                   const SizedBox(width: 6),
                                 ],
                                 Text(
                                   option,
-                                  style: AppTypography.caption1.copyWith(
+                                  style: AppTypography.sfPro(
+                                    fontSize: 12,
                                     color: isSelected
-                                        ? AppColors.champagneGold
-                                        : AppColors.textSecondary,
+                                        ? const Color(0xFFD4AF37)
+                                        : const Color(0xFF8E8E93),
                                     fontWeight: isSelected
                                         ? FontWeight.w600
                                         : FontWeight.w400,
@@ -1717,7 +1769,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
             const SizedBox(height: 36),
 
-            // ── Primary Save Changes Pill Button ────────────────────────────
+            // ── Brushed Gold Save Changes Pill CTA ─────────────────────────
             AppleTouchFeedback(
               onTap: profileState.isSaving ? null : _save,
               child: Container(
@@ -1726,14 +1778,15 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [
-                      AppColors.gold,
-                      AppColors.champagneGold,
+                      Color(0xFFE5C068),
+                      Color(0xFFD4AF37),
+                      Color(0xFFB38927),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(100),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.gold.withValues(alpha: 0.3),
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.25),
                       blurRadius: 18,
                       offset: const Offset(0, 6),
                     ),
@@ -1741,20 +1794,15 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 ),
                 alignment: Alignment.center,
                 child: profileState.isSaving
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          color: Colors.black,
-                          strokeWidth: 2.2,
-                        ),
+                    ? const CupertinoActivityIndicator(
+                        color: Color(0xFF050507),
                       )
                     : Text(
                         'Save Changes',
-                        style: AppTypography.callout.copyWith(
-                          fontSize: 16,
+                        style: AppTypography.sfPro(
+                          fontSize: 15.5,
                           fontWeight: FontWeight.w700,
-                          color: Colors.black,
+                          color: const Color(0xFF050507),
                         ),
                       ),
               ),
@@ -1771,9 +1819,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     : () => _confirmDeleteAccount(context),
                 child: Text(
                   'Delete Account',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    color: AppColors.error.withValues(alpha: 0.8),
+                  style: AppTypography.sfPro(
+                    fontSize: 13.5,
+                    color: const Color(0xFFFF453A).withValues(alpha: 0.85),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -1819,9 +1867,9 @@ class _AppleInputField extends StatelessWidget {
             width: 110,
             child: Text(
               label,
-              style: AppTypography.body.copyWith(
+              style: AppTypography.sfPro(
                 fontSize: 15,
-                color: AppColors.textSecondary,
+                color: const Color(0xFF8E8E93),
               ),
             ),
           ),
@@ -1831,16 +1879,17 @@ class _AppleInputField extends StatelessWidget {
               readOnly: readOnly,
               keyboardType: inputType,
               textAlign: TextAlign.end,
-              style: AppTypography.body.copyWith(
+              style: AppTypography.sfPro(
                 fontSize: 15,
-                color:
-                    readOnly ? AppColors.textSecondary : AppColors.textPrimary,
+                color: readOnly
+                    ? const Color(0xFF8E8E93)
+                    : const Color(0xFFF5F5F7),
               ),
               decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: AppTypography.body.copyWith(
+                hintStyle: AppTypography.sfPro(
                   fontSize: 15,
-                  color: AppColors.textHint,
+                  color: const Color(0xFF636366),
                 ),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
@@ -1858,17 +1907,18 @@ class _AppleInputField extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.gold.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
+                  color: const Color(0xFFD4AF37).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(100),
                   border: Border.all(
-                    color: AppColors.champagneGold.withValues(alpha: 0.5),
-                    width: 0.8,
+                    color: const Color(0xFFD4AF37).withValues(alpha: 0.45),
+                    width: 0.5,
                   ),
                 ),
                 child: Text(
                   actionLabel!,
-                  style: AppTypography.caption1.copyWith(
-                    color: AppColors.champagneGold,
+                  style: AppTypography.sfPro(
+                    fontSize: 11.5,
+                    color: const Color(0xFFD4AF37),
                     fontWeight: FontWeight.w600,
                   ),
                 ),

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tigerbay_app/core/services/content_cache_service.dart';
 import 'package:tigerbay_app/data/models/menu_item_model.dart';
 import 'package:tigerbay_app/data/models/menu_category_node.dart';
 import 'package:tigerbay_app/data/models/package_model.dart';
@@ -25,13 +26,31 @@ final availableMenuTypesProvider = StreamProvider<List<String>>((ref) {
 final selectedMenuTypeProvider = StateProvider<String>((ref) => 'food');
 
 final hierarchicalCategoriesProvider =
-    StreamProvider<List<MenuCategoryNode>>((ref) {
+    StreamProvider<List<MenuCategoryNode>>((ref) async* {
   final menuType = ref.watch(selectedMenuTypeProvider);
   final selectedBranch = ref.watch(selectedBranchProvider);
-  return ref.watch(menuRepositoryProvider).watchCategories(
-        menuType: menuType,
-        branchId: selectedBranch?.id,
-      );
+
+  final cached = ContentCacheService.getCachedCategories(menuType, selectedBranch?.id);
+  if (cached.isNotEmpty) {
+    yield cached;
+  }
+
+  try {
+    final stream = ref.watch(menuRepositoryProvider).watchCategories(
+          menuType: menuType,
+          branchId: selectedBranch?.id,
+        );
+    await for (final fresh in stream) {
+      if (fresh.isNotEmpty) {
+        ContentCacheService.cacheCategories(menuType, selectedBranch?.id, fresh);
+      }
+      yield fresh;
+    }
+  } catch (_) {
+    if (cached.isEmpty) {
+      yield <MenuCategoryNode>[];
+    }
+  }
 });
 
 class CategoryNavigationNotifier
@@ -78,11 +97,30 @@ final celebrationPackagesProvider = StreamProvider<List<PackageModel>>((ref) {
       );
 });
 
-final dishesForBranchStreamProvider = StreamProvider<List<MenuItemModel>>((ref) {
+final dishesForBranchStreamProvider =
+    StreamProvider<List<MenuItemModel>>((ref) async* {
   final selectedBranch = ref.watch(selectedBranchProvider);
-  return ref.watch(menuRepositoryProvider).watchDishes(
-        branchId: selectedBranch?.id,
-      );
+
+  final cached = ContentCacheService.getCachedDishes(selectedBranch?.id);
+  if (cached.isNotEmpty) {
+    yield cached;
+  }
+
+  try {
+    final stream = ref.watch(menuRepositoryProvider).watchDishes(
+          branchId: selectedBranch?.id,
+        );
+    await for (final fresh in stream) {
+      if (fresh.isNotEmpty) {
+        ContentCacheService.cacheDishes(selectedBranch?.id, fresh);
+      }
+      yield fresh;
+    }
+  } catch (_) {
+    if (cached.isEmpty) {
+      yield <MenuItemModel>[];
+    }
+  }
 });
 
 final dishesForCurrentHierarchyProvider =

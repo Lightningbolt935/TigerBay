@@ -3,7 +3,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -228,7 +227,7 @@ class _QrDisplayScreenState extends ConsumerState<QrDisplayScreen> {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              '${profile?.stripsBalance ?? 0} Strips',
+                              '${profile?.stripsBalance ?? 0} Stripes',
                               style: AppTypography.subheadline.copyWith(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
@@ -461,11 +460,11 @@ class _QrDisplayScreenState extends ConsumerState<QrDisplayScreen> {
                   const SizedBox(width: 10),
                   Text(
                     'Refreshes in ${_secondsRemaining}s',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12.5,
+                    style: AppTypography.sfPro(
+                      fontSize: 13,
                       fontWeight: FontWeight.w500,
                       color:
-                          isExpiring ? AppColors.error : AppColors.textPrimary,
+                          isExpiring ? AppColors.error : const Color(0xFFF5F5F7),
                     ),
                   ),
                 ],
@@ -478,10 +477,10 @@ class _QrDisplayScreenState extends ConsumerState<QrDisplayScreen> {
             Text(
               'Present this pass at TigerBay venues to verify status, earn points, and redeem perks.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-                height: 1.4,
+              style: AppTypography.sfPro(
+                fontSize: 12.5,
+                color: const Color(0xFF8E8E93),
+                height: 1.45,
               ),
             ),
 

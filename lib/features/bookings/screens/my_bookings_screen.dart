@@ -11,6 +11,7 @@ import '../../../data/models/booking_model.dart';
 import '../../../data/models/branch_model.dart';
 import '../../../features/home/providers/home_provider.dart';
 import '../../../shared/widgets/apple_touch_feedback.dart';
+import '../../../shared/widgets/tiger_bay_emblem.dart';
 import '../providers/booking_provider.dart';
 
 /// ═══════════════════════════════════════════════════════════════════════════
@@ -37,6 +38,13 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
         HapticFeedback.selectionClick();
       }
     });
+    Future.microtask(() async {
+      try {
+        await Supabase.instance.client.functions
+            .invoke('sync-collins-bookings')
+            .timeout(const Duration(seconds: 4));
+      } catch (_) {}
+    });
   }
 
   @override
@@ -51,14 +59,14 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
     final branchesAsync = ref.watch(branchesProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.brandBlack,
+      backgroundColor: const Color(0xFF050507),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Top Header ─────────────────────────────────────────────────
+            // ── Top Header (Seamless Obsidian Black & Gold) ───────────────
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
               child: Row(
                 children: [
                   if (Navigator.of(context).canPop()) ...[
@@ -71,26 +79,51 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
                           context.go(AppRoutes.home);
                         }
                       },
-                      child: const Padding(
-                        padding: EdgeInsets.only(right: 12),
-                        child: Icon(
-                          CupertinoIcons.chevron_back,
-                          size: 24,
-                          color: AppColors.textPrimary,
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 12),
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF111114),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            width: 0.5,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            CupertinoIcons.chevron_back,
+                            size: 16,
+                            color: Color(0xFFF5F5F7),
+                          ),
                         ),
                       ),
                     ),
+                  ] else ...[
+                    const Padding(
+                      padding: EdgeInsets.only(right: 11),
+                      child: TigerBayEmblem(
+                        size: 38,
+                        fallbackIcon: CupertinoIcons.calendar,
+                      ),
+                    ),
                   ],
-                  Text(
-                    'Reservations',
-                    style: AppTypography.headline.copyWith(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                  Expanded(
+                    child: Text(
+                      'Reservations',
+                      style: AppTypography.sfPro(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4,
+                        color: const Color(0xFFF5F5F7),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const Spacer(),
-                  // ── Dynamic Lounge Filter ────────────────────────────────
+                  const SizedBox(width: 10),
+                  // ── Dynamic Lounge Filter ──────────────────────────────────
                   branchesAsync.maybeWhen(
                     data: (branches) => _buildVenueDropdown(branches),
                     orElse: () => _buildVenueDropdown(const []),
@@ -99,43 +132,45 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
               ),
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
 
-            // ── Modern Luxury Tab Selector ──────────────────────────────────
+            // ── Apple Segmented Tab Selector ───────────────────────────────
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Container(
                 height: 44,
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: const Color(0xFF111114),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: Colors.white.withValues(alpha: 0.08),
+                    width: 0.5,
                   ),
                 ),
                 child: TabBar(
                   controller: _tabController,
                   indicator: BoxDecoration(
-                    color: AppColors.gold.withValues(alpha: 0.16),
+                    color: Colors.white.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(11),
                     border: Border.all(
-                      color: AppColors.gold.withValues(alpha: 0.6),
-                      width: 1.2,
+                      color: Colors.white.withValues(alpha: 0.14),
+                      width: 0.5,
                     ),
                   ),
                   indicatorSize: TabBarIndicatorSize.tab,
-                  labelStyle: const TextStyle(
+                  labelStyle: AppTypography.sfPro(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: 0.3,
+                    color: const Color(0xFFF5F5F7),
                   ),
-                  unselectedLabelStyle: const TextStyle(
+                  unselectedLabelStyle: AppTypography.sfPro(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
+                    color: const Color(0xFF8E8E93),
                   ),
-                  labelColor: AppColors.champagneGold,
-                  unselectedLabelColor: AppColors.textSecondary,
+                  labelColor: const Color(0xFFF5F5F7),
+                  unselectedLabelColor: const Color(0xFF8E8E93),
                   dividerColor: Colors.transparent,
                   tabs: const [
                     Tab(text: 'Upcoming'),
@@ -205,9 +240,8 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
                     );
                   },
                   loading: () => const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.gold,
-                      strokeWidth: 2,
+                    child: CupertinoActivityIndicator(
+                      color: Color(0xFFD4AF37),
                     ),
                   ),
                   error: (_, __) => _fallbackList(),
@@ -226,31 +260,33 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [AppColors.gold, AppColors.champagneGold],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFFE5C068),
+                Color(0xFFD4AF37),
+                Color(0xFFB38927),
+              ],
             ),
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(999),
             boxShadow: [
               BoxShadow(
-                color: AppColors.gold.withValues(alpha: 0.35),
-                blurRadius: 16,
+                color: const Color(0xFFD4AF37).withValues(alpha: 0.28),
+                blurRadius: 18,
                 offset: const Offset(0, 6),
               ),
             ],
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(CupertinoIcons.plus, color: Colors.black, size: 18),
-              SizedBox(width: 8),
+              const Icon(CupertinoIcons.plus,
+                  color: Color(0xFF050507), size: 17),
+              const SizedBox(width: 8),
               Text(
                 'Reserve a Table',
-                style: TextStyle(
+                style: AppTypography.sfPro(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: Colors.black,
-                  letterSpacing: 0.3,
+                  color: const Color(0xFF050507),
                 ),
               ),
             ],
@@ -275,26 +311,27 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        color: const Color(0xFF111114),
+        borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.1),
+          color: Colors.white.withValues(alpha: 0.10),
+          width: 0.5,
         ),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: loungeItems.contains(_venueFilter) ? _venueFilter : 'All Lounges',
           isDense: true,
-          dropdownColor: AppColors.surface,
+          dropdownColor: const Color(0xFF16161B),
           icon: const Icon(
             CupertinoIcons.chevron_down,
-            size: 14,
-            color: AppColors.champagneGold,
+            size: 13,
+            color: Color(0xFFD4AF37),
           ),
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: AppColors.champagneGold,
+          style: AppTypography.sfPro(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+            color: const Color(0xFFD4AF37),
           ),
           onChanged: (v) {
             HapticFeedback.lightImpact();
@@ -305,8 +342,8 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen>
               value: name,
               child: Text(
                 name,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                style: AppTypography.sfPro(
+                  color: const Color(0xFFF5F5F7),
                   fontSize: 13,
                 ),
               ),
@@ -419,35 +456,36 @@ class _BookingList extends StatelessWidget {
               height: 72,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.surface,
+                color: const Color(0xFF111114),
                 border: Border.all(
-                  color: AppColors.gold.withValues(alpha: 0.25),
-                  width: 1.5,
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 0.5,
                 ),
               ),
               child: Icon(
                 icon,
-                size: 32,
-                color: AppColors.champagneGold,
+                size: 30,
+                color: const Color(0xFFD4AF37),
               ),
             ),
             const SizedBox(height: 18),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+              style: AppTypography.sfPro(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFFF5F5F7),
+                letterSpacing: -0.3,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               description,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
+              style: AppTypography.sfPro(
+                fontSize: 13.5,
+                color: const Color(0xFF8E8E93),
                 height: 1.45,
               ),
             ),
@@ -462,28 +500,28 @@ class _BookingList extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(24),
+                    color: const Color(0xFF111114),
+                    borderRadius: BorderRadius.circular(999),
                     border: Border.all(
-                      color: AppColors.gold,
-                      width: 1.2,
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.45),
+                      width: 0.6,
                     ),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      const Icon(
                         CupertinoIcons.compass,
                         size: 16,
-                        color: AppColors.champagneGold,
+                        color: Color(0xFFD4AF37),
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
                         'Explore Lounges',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.champagneGold,
+                        style: AppTypography.sfPro(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFFF5F5F7),
                         ),
                       ),
                     ],
@@ -532,18 +570,12 @@ class _BookingCard extends StatelessWidget {
       },
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
+          color: const Color(0xFF111114),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: Colors.white.withValues(alpha: 0.08),
+            width: 0.5,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.4),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         child: Padding(
           padding: const EdgeInsets.all(18),
@@ -559,12 +591,14 @@ class _BookingCard extends StatelessWidget {
                       booking.branchName.isEmpty
                           ? 'Tiger Bay Lounge'
                           : booking.branchName,
-                      style: const TextStyle(
+                      style: AppTypography.sfPro(
                         fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                        letterSpacing: 0.2,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFFF5F5F7),
+                        letterSpacing: -0.25,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -575,7 +609,7 @@ class _BookingCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 child: Divider(
-                  color: Colors.white.withValues(alpha: 0.06),
+                  color: Colors.white.withValues(alpha: 0.08),
                   height: 1,
                 ),
               ),
@@ -589,18 +623,19 @@ class _BookingCard extends StatelessWidget {
                       children: [
                         const Icon(
                           CupertinoIcons.calendar,
-                          size: 15,
-                          color: AppColors.champagneGold,
+                          size: 14,
+                          color: Color(0xFFD4AF37),
                         ),
                         const SizedBox(width: 7),
                         Flexible(
                           child: Text(
                             '${booking.bookingDate.day} ${_months[booking.bookingDate.month]} ${booking.bookingDate.year}',
-                            style: const TextStyle(
+                            style: AppTypography.sfPro(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
-                              color: AppColors.textPrimary,
+                              color: const Color(0xFFF5F5F7),
                             ),
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -613,16 +648,16 @@ class _BookingCard extends StatelessWidget {
                     children: [
                       const Icon(
                         CupertinoIcons.time,
-                        size: 15,
-                        color: AppColors.champagneGold,
+                        size: 14,
+                        color: Color(0xFFD4AF37),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 5),
                       Text(
                         booking.bookingTime,
-                        style: const TextStyle(
+                        style: AppTypography.sfPro(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimary,
+                          color: const Color(0xFFF5F5F7),
                         ),
                       ),
                     ],
@@ -635,16 +670,16 @@ class _BookingCard extends StatelessWidget {
                     children: [
                       const Icon(
                         CupertinoIcons.person_2,
-                        size: 15,
-                        color: AppColors.champagneGold,
+                        size: 14,
+                        color: Color(0xFFD4AF37),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 5),
                       Text(
                         '${booking.guestCount}',
-                        style: const TextStyle(
+                        style: AppTypography.sfPro(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimary,
+                          color: const Color(0xFFF5F5F7),
                         ),
                       ),
                     ],
@@ -655,8 +690,8 @@ class _BookingCard extends StatelessWidget {
                   // Trailing Chevron
                   const Icon(
                     CupertinoIcons.chevron_forward,
-                    size: 16,
-                    color: Colors.white30,
+                    size: 15,
+                    color: Color(0xFF8E8E93),
                   ),
                 ],
               ),
@@ -666,12 +701,13 @@ class _BookingCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.04),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.06),
+                      color: Colors.white.withValues(alpha: 0.08),
+                      width: 0.5,
                     ),
                   ),
                   child: Row(
@@ -680,15 +716,15 @@ class _BookingCard extends StatelessWidget {
                       const Icon(
                         CupertinoIcons.chat_bubble_text,
                         size: 12,
-                        color: AppColors.textSecondary,
+                        color: Color(0xFF8E8E93),
                       ),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           booking.specialRequests!.trim(),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textSecondary,
+                          style: AppTypography.sfPro(
+                            fontSize: 11.5,
+                            color: const Color(0xFF8E8E93),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -714,7 +750,7 @@ class _BookingCard extends StatelessWidget {
         badgeColor = AppColors.success;
         label = 'CONFIRMED';
       case BookingStatus.past:
-        badgeColor = Colors.white54;
+        badgeColor = const Color(0xFF8E8E93);
         label = 'VISITED';
       case BookingStatus.cancelled:
         badgeColor = AppColors.error;
@@ -725,18 +761,18 @@ class _BookingCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: badgeColor.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: badgeColor.withValues(alpha: 0.35),
-          width: 0.8,
+          color: badgeColor.withValues(alpha: 0.32),
+          width: 0.5,
         ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 6,
-            height: 6,
+            width: 5,
+            height: 5,
             decoration: BoxDecoration(
               color: badgeColor,
               shape: BoxShape.circle,
@@ -745,10 +781,10 @@ class _BookingCard extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label,
-            style: TextStyle(
+            style: AppTypography.sfPro(
               fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.5,
               color: badgeColor,
             ),
           ),

@@ -1,10 +1,11 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:tigerbay_app/core/constants/app_colors.dart';
 import 'package:tigerbay_app/core/constants/app_routes.dart';
+import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/data/models/whats_on_event_model.dart';
 import 'package:tigerbay_app/features/contact/screens/contact_us_screen.dart';
@@ -12,6 +13,7 @@ import 'package:tigerbay_app/features/events/providers/whats_on_provider.dart';
 import 'package:tigerbay_app/features/home/providers/home_provider.dart';
 import 'package:tigerbay_app/features/packages/screens/packages_screen.dart';
 import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
+import 'package:tigerbay_app/shared/widgets/tiger_bay_emblem.dart';
 
 class WhatsOnScreen extends ConsumerStatefulWidget {
   const WhatsOnScreen({super.key});
@@ -21,6 +23,12 @@ class WhatsOnScreen extends ConsumerStatefulWidget {
 }
 
 class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
+  static const Color _obsidianBg = Color(0xFF050507);
+  static const Color _tonalSurface = Color(0xFF111114);
+  static const Color _ivoryText = Color(0xFFF5F5F7);
+  static const Color _mutedText = Color(0xFF8E8E93);
+  static const Color _champagne = Color(0xFFD4AF37);
+
   int _selectedSegment = 0; // 0 = What's On, 1 = VIP Packages
   String _selectedCategory = 'All';
 
@@ -42,70 +50,109 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
         categoryList.contains(_selectedCategory) ? _selectedCategory : 'All';
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1012),
+      backgroundColor: _obsidianBg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF141416),
+        backgroundColor: _obsidianBg,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 68,
         leading: Navigator.of(context).canPop()
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: Colors.white, size: 20),
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            : Padding(
-                padding: const EdgeInsets.only(left: 16),
-                child: Center(
+            ? Padding(
+                padding: const EdgeInsets.only(left: 14, top: 8, bottom: 8),
+                child: AppleTouchFeedback(
+                  onTap: () => Navigator.of(context).pop(),
                   child: Container(
-                    width: 32,
-                    height: 32,
+                    width: 34,
+                    height: 34,
                     decoration: BoxDecoration(
-                      color: AppColors.gold.withValues(alpha: 0.15),
+                      color: _tonalSurface,
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        width: 0.5,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.flash_on_rounded,
-                      color: AppColors.champagneGold,
-                      size: 16,
-                    ),
+                    child: const Icon(CupertinoIcons.chevron_back,
+                        color: _ivoryText, size: 16),
                   ),
                 ),
+              )
+            : const Padding(
+                padding: EdgeInsets.only(left: 20),
+                child: Center(
+                  child: TigerBayEmblem(size: 38),
+                ),
               ),
-        title: Text(
-          _selectedSegment == 0 ? "What's On & Events" : 'VIP Packages',
-          style: GoogleFonts.poppins(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _selectedSegment == 0 ? "What's On" : 'VIP Packages',
+              style: AppTypography.sfPro(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+                color: _ivoryText,
+              ),
+            ),
+            Text(
+              'TIGERBAY CURATED EVENTS',
+              style: AppTypography.sfPro(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.5,
+                color: _champagne,
+              ),
+            ),
+          ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.mark_email_unread_rounded,
-                color: AppColors.gold),
-            tooltip: 'Submit Enquiry',
-            onPressed: () => showContactUsModal(
-              context,
-              initialVenue: selectedBranch,
-              initialEnquiryType: 'General Enquiry',
+          Padding(
+            padding: const EdgeInsets.only(right: 18),
+            child: AppleTouchFeedback(
+              onTap: () => showContactUsModal(
+                context,
+                initialVenue: selectedBranch,
+                initialEnquiryType: 'General Enquiry',
+              ),
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: _tonalSurface,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    width: 0.5,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.support_agent_rounded,
+                  color: _champagne,
+                  size: 17,
+                ),
+              ),
             ),
           ),
         ],
       ),
       body: Column(
         children: [
-          // ── Apple-Style Segmented Capsule Selector ──
+          // ── Black & Gold Segmented Control ──
           Container(
-            color: const Color(0xFF141416),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+            color: _obsidianBg,
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: Container(
-              height: 44,
-              padding: const EdgeInsets.all(4),
+              height: 42,
+              padding: const EdgeInsets.all(3.5),
               decoration: BoxDecoration(
-                color: const Color(0xFF1E1E24),
-                borderRadius: BorderRadius.circular(22),
+                color: _tonalSurface,
+                borderRadius: BorderRadius.circular(100),
                 border: Border.all(
                   color: Colors.white.withValues(alpha: 0.08),
-                  width: 0.8,
+                  width: 0.5,
                 ),
               ),
               child: Row(
@@ -119,48 +166,32 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
                         }
                       },
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
                         decoration: BoxDecoration(
-                          color: _selectedSegment == 0
-                              ? AppColors.gold
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(18),
-                          boxShadow: _selectedSegment == 0
-                              ? [
-                                  BoxShadow(
-                                    color:
-                                        AppColors.gold.withValues(alpha: 0.3),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ]
+                          gradient: _selectedSegment == 0
+                              ? const LinearGradient(
+                                  colors: [
+                                    Color(0xFFE5C068),
+                                    Color(0xFFB38927),
+                                  ],
+                                )
                               : null,
+                          borderRadius: BorderRadius.circular(100),
                         ),
                         alignment: Alignment.center,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.nightlife_rounded,
-                              size: 15,
-                              color: _selectedSegment == 0
-                                  ? Colors.black
-                                  : Colors.white70,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              "What's On",
-                              style: GoogleFonts.poppins(
-                                fontSize: 12.5,
-                                fontWeight: _selectedSegment == 0
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: _selectedSegment == 0
-                                    ? Colors.black
-                                    : Colors.white70,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          "What's On",
+                          style: AppTypography.sfPro(
+                            fontSize: 13,
+                            fontWeight: _selectedSegment == 0
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            letterSpacing: -0.2,
+                            color: _selectedSegment == 0
+                                ? const Color(0xFF050507)
+                                : _mutedText,
+                          ),
                         ),
                       ),
                     ),
@@ -174,48 +205,32 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
                         }
                       },
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
                         decoration: BoxDecoration(
-                          color: _selectedSegment == 1
-                              ? AppColors.gold
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(18),
-                          boxShadow: _selectedSegment == 1
-                              ? [
-                                  BoxShadow(
-                                    color:
-                                        AppColors.gold.withValues(alpha: 0.3),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ]
+                          gradient: _selectedSegment == 1
+                              ? const LinearGradient(
+                                  colors: [
+                                    Color(0xFFE5C068),
+                                    Color(0xFFB38927),
+                                  ],
+                                )
                               : null,
+                          borderRadius: BorderRadius.circular(100),
                         ),
                         alignment: Alignment.center,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.card_giftcard_rounded,
-                              size: 15,
-                              color: _selectedSegment == 1
-                                  ? Colors.black
-                                  : Colors.white70,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'VIP Packages',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12.5,
-                                fontWeight: _selectedSegment == 1
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: _selectedSegment == 1
-                                    ? Colors.black
-                                    : Colors.white70,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          'VIP Packages',
+                          style: AppTypography.sfPro(
+                            fontSize: 13,
+                            fontWeight: _selectedSegment == 1
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            letterSpacing: -0.2,
+                            color: _selectedSegment == 1
+                                ? const Color(0xFF050507)
+                                : _mutedText,
+                          ),
                         ),
                       ),
                     ),
@@ -228,75 +243,76 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
           if (_selectedSegment == 1)
             const Expanded(child: PackagesViewContent())
           else ...[
-            // ── Venue Indicator & Dynamic Category Selector ─────────────────
+            // ── Venue Indicator & Category Filter Pills ───────────────────
             if (selectedBranch != null || categoryList.length > 1)
-              Container(
+              Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                color: const Color(0xFF141416),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (selectedBranch != null)
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.location_on_rounded,
-                                color: AppColors.gold, size: 14),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Showing entertainment for Tiger Bay ${selectedBranch.title}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                color: AppColors.gold,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Text(
+                          'TIGERBAY ${selectedBranch.title.toUpperCase()}',
+                          style: AppTypography.sfPro(
+                            fontSize: 10.5,
+                            color: _champagne,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.4,
+                          ),
                         ),
                       ),
                     if (categoryList.length > 1) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       SizedBox(
-                        height: 36,
+                        height: 34,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
                           itemCount: categoryList.length,
                           separatorBuilder: (_, __) => const SizedBox(width: 8),
                           itemBuilder: (context, index) {
                             final cat = categoryList[index];
                             final isSelected = activeCategory == cat;
                             return AppleTouchFeedback(
-                              onTap: () =>
-                                  setState(() => _selectedCategory = cat),
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(() => _selectedCategory = cat);
+                              },
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 200),
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 14, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? AppColors.gold
-                                      : AppColors.surface,
-                                  borderRadius: BorderRadius.circular(18),
+                                  gradient: isSelected
+                                      ? const LinearGradient(
+                                          colors: [
+                                            Color(0xFFE5C068),
+                                            Color(0xFFB38927),
+                                          ],
+                                        )
+                                      : null,
+                                  color: isSelected ? null : _tonalSurface,
+                                  borderRadius: BorderRadius.circular(100),
                                   border: Border.all(
                                     color: isSelected
-                                        ? AppColors.gold
-                                        : AppColors.glassBorder,
-                                    width: 0.8,
+                                        ? _champagne
+                                        : Colors.white.withValues(alpha: 0.08),
+                                    width: 0.5,
                                   ),
                                 ),
                                 child: Center(
                                   child: Text(
                                     cat,
-                                    style: GoogleFonts.poppins(
+                                    style: AppTypography.sfPro(
                                       fontSize: 12,
                                       fontWeight: isSelected
                                           ? FontWeight.w700
-                                          : FontWeight.w500,
+                                          : FontWeight.w400,
                                       color: isSelected
-                                          ? Colors.black
-                                          : AppColors.textSecondary,
+                                          ? const Color(0xFF050507)
+                                          : _mutedText,
                                     ),
                                   ),
                                 ),
@@ -315,12 +331,12 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
               child: eventsAsync.when(
                 loading: () => const Center(
                   child: CircularProgressIndicator(
-                      color: AppColors.gold, strokeWidth: 2),
+                      color: _champagne, strokeWidth: 2),
                 ),
                 error: (err, _) => Center(
                   child: Text(
-                    'Could not load events: $err',
-                    style: GoogleFonts.poppins(color: AppColors.textSecondary),
+                    'Could not load events',
+                    style: AppTypography.sfPro(color: _mutedText),
                   ),
                 ),
                 data: (events) {
@@ -337,13 +353,14 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.event_busy_rounded,
-                              size: 48, color: AppColors.textHint),
+                          Icon(CupertinoIcons.sparkles,
+                              size: 38,
+                              color: Colors.white.withValues(alpha: 0.25)),
                           const SizedBox(height: 12),
                           Text(
                             'No events available right now',
-                            style: GoogleFonts.poppins(
-                              color: AppColors.textSecondary,
+                            style: AppTypography.sfPro(
+                              color: _mutedText,
                               fontSize: 14,
                             ),
                           ),
@@ -353,10 +370,10 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
                   }
 
                   return ListView.separated(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
                     physics: const BouncingScrollPhysics(),
                     itemCount: filtered.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 16),
+                    separatorBuilder: (_, __) => const SizedBox(height: 18),
                     itemBuilder: (context, index) {
                       final event = filtered[index];
                       return _WhatsOnCard(
@@ -388,9 +405,12 @@ class _WhatsOnCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF16171B),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border, width: 0.8),
+        color: _WhatsOnScreenState._tonalSurface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 0.5,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -400,25 +420,29 @@ class _WhatsOnCard extends StatelessWidget {
           Stack(
             children: [
               SizedBox(
-                height: 160,
+                height: 185,
                 width: double.infinity,
                 child: event.imageUrl.isNotEmpty
-                    ? Image.network(
-                        event.imageUrl,
+                    ? CachedNetworkImage(
+                        imageUrl: event.imageUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: const Color(0xFF22242B),
+                        memCacheWidth: 960,
+                        fadeInDuration: const Duration(milliseconds: 180),
+                        placeholder: (_, __) =>
+                            Container(color: const Color(0xFF17171B)),
+                        errorWidget: (_, __, ___) => Container(
+                          color: const Color(0xFF17171B),
                           child: const Center(
-                            child: Icon(Icons.nightlife_rounded,
-                                color: AppColors.gold, size: 40),
+                            child: Icon(CupertinoIcons.sparkles,
+                                color: _WhatsOnScreenState._champagne, size: 36),
                           ),
                         ),
                       )
                     : Container(
-                        color: const Color(0xFF22242B),
+                        color: const Color(0xFF17171B),
                         child: const Center(
-                          child: Icon(Icons.nightlife_rounded,
-                              color: AppColors.gold, size: 40),
+                          child: Icon(CupertinoIcons.sparkles,
+                              color: _WhatsOnScreenState._champagne, size: 36),
                         ),
                       ),
               ),
@@ -430,72 +454,49 @@ class _WhatsOnCard extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       colors: [
                         Colors.transparent,
-                        const Color(0xFF16171B).withValues(alpha: 0.9),
+                        _WhatsOnScreenState._tonalSurface.withValues(alpha: 0.94),
                       ],
+                      stops: const [0.35, 1.0],
                     ),
                   ),
                 ),
               ),
               // Category Chip
               Positioned(
-                top: 12,
-                left: 12,
+                top: 14,
+                left: 14,
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.75),
-                    borderRadius: BorderRadius.circular(8),
+                    color: Colors.black.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(100),
                     border: Border.all(
-                      color: AppColors.gold.withValues(alpha: 0.5),
-                      width: 0.8,
+                      color: Colors.white.withValues(alpha: 0.14),
+                      width: 0.5,
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.flash_on_rounded,
-                          color: AppColors.gold, size: 12),
-                      const SizedBox(width: 4),
-                      Text(
-                        event.category.toUpperCase(),
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.gold,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    event.category.toUpperCase(),
+                    style: AppTypography.sfPro(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: _WhatsOnScreenState._champagne,
+                      letterSpacing: 1.0,
+                    ),
                   ),
                 ),
               ),
               // Time Badge
               Positioned(
                 bottom: 12,
-                left: 14,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF16171B),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: AppColors.border, width: 0.6),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.schedule_rounded,
-                          size: 12, color: AppColors.gold),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${event.dateFormatted} • ${event.timeFormatted}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+                left: 16,
+                child: Text(
+                  '${event.dateFormatted} · ${event.timeFormatted}',
+                  style: AppTypography.sfPro(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: _WhatsOnScreenState._champagne,
                   ),
                 ),
               ),
@@ -504,26 +505,27 @@ class _WhatsOnCard extends StatelessWidget {
 
           // ── Event Details & Actions ──
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   event.title,
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
+                  style: AppTypography.sfPro(
+                    fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    letterSpacing: -0.4,
+                    color: _WhatsOnScreenState._ivoryText,
                   ),
                 ),
                 if (event.subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     event.subtitle,
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.gold,
+                    style: AppTypography.sfPro(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: _WhatsOnScreenState._champagne,
                     ),
                   ),
                 ],
@@ -531,71 +533,70 @@ class _WhatsOnCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     event.description,
-                    style: GoogleFonts.poppins(
-                      fontSize: 12.5,
-                      color: AppColors.textSecondary,
-                      height: 1.4,
+                    style: AppTypography.sfPro(
+                      fontSize: 13,
+                      color: _WhatsOnScreenState._mutedText,
+                      height: 1.45,
                     ),
                   ),
                 ],
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 Row(
                   children: [
                     Expanded(
-                      child: SizedBox(
-                        height: 40,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.gold,
-                            foregroundColor: Colors.black,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                      child: AppleTouchFeedback(
+                        onTap: () => context.push(AppRoutes.booking),
+                        child: Container(
+                          height: 44,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [
+                                Color(0xFFE5C068),
+                                Color(0xFFB38927),
+                              ],
                             ),
-                            elevation: 0,
+                            borderRadius: BorderRadius.circular(100),
                           ),
-                          onPressed: () => context.push(AppRoutes.booking),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.calendar_today_rounded,
-                                  size: 14, color: Colors.black),
-                              const SizedBox(width: 6),
-                              Text(
-                                'RESERVE TABLE',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.5,
-                                ),
+                          child: Center(
+                            child: Text(
+                              'Reserve Table',
+                              style: AppTypography.sfPro(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.2,
+                                color: const Color(0xFF050507),
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    SizedBox(
-                      height: 40,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(
-                              color: AppColors.glassBorder, width: 0.8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                    AppleTouchFeedback(
+                      onTap: () => showContactUsModal(
+                        context,
+                        initialVenue: branch,
+                        initialEnquiryType: 'Table Reservation',
+                      ),
+                      child: Container(
+                        height: 44,
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(100),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.10),
+                            width: 0.5,
                           ),
                         ),
-                        onPressed: () => showContactUsModal(
-                          context,
-                          initialVenue: branch,
-                          initialEnquiryType: 'Table Reservation',
-                        ),
-                        child: Text(
-                          'ENQUIRE',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                        child: Center(
+                          child: Text(
+                            'Enquire',
+                            style: AppTypography.sfPro(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: _WhatsOnScreenState._ivoryText,
+                            ),
                           ),
                         ),
                       ),

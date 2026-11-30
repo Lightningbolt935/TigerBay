@@ -7,6 +7,7 @@ import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:tigerbay_app/core/config/env_config.dart';
 import 'package:tigerbay_app/core/config/stripe_config.dart';
+import 'package:tigerbay_app/core/services/content_cache_service.dart';
 import 'firebase_options.dart';
 import 'app.dart';
 
@@ -89,6 +90,9 @@ Future<void> main() async {
 
   // ── Load Environment Configuration ───────────────────────────────────────
   await EnvConfig.initialize();
+
+  // ── Preload Fast Content Cache (Branches, Dishes, Profile, Galleries) ─────
+  await ContentCacheService.initialize();
 
   // ── Mobile-only system chrome settings ───────────────────────────────────
   if (!kIsWeb) {

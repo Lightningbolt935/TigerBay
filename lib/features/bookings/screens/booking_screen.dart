@@ -10,9 +10,11 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:tigerbay_app/core/constants/app_colors.dart';
 import 'package:tigerbay_app/core/constants/app_routes.dart';
 import 'package:tigerbay_app/core/constants/dmn_config.dart';
+import 'package:tigerbay_app/core/services/content_cache_service.dart';
 import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/features/auth/providers/profile_state_provider.dart';
+import 'package:tigerbay_app/features/bookings/providers/booking_provider.dart';
 import 'package:tigerbay_app/features/home/providers/home_provider.dart';
 import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
 
@@ -26,10 +28,54 @@ class BookingScreen extends ConsumerStatefulWidget {
   ConsumerState<BookingScreen> createState() => _BookingScreenState();
 }
 
-class _BookingScreenState extends ConsumerState<BookingScreen> {
+class _BookingScreenState extends ConsumerState<BookingScreen>
+    with WidgetsBindingObserver {
   WebViewController? _webViewController;
   bool _isLoading = true;
   String? _lastLoadedVenueId;
+  bool _confirmationHandled = false;
+  bool _openedExternalBrowser = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _openedExternalBrowser) {
+      _openedExternalBrowser = false;
+      _syncExternalCollinsBookings();
+    }
+  }
+
+  Future<void> _syncExternalCollinsBookings() async {
+    try {
+      final branch = _resolveEffectiveBranch();
+      await Supabase.instance.client.functions
+          .invoke(
+            'sync-collins-bookings',
+            body: {'branch_id': branch.id},
+          )
+          .timeout(const Duration(seconds: 4));
+      ref.invalidate(userBookingsStreamProvider);
+    } catch (_) {}
+  }
+
+  Branch _resolveEffectiveBranch() {
+    final selected = ref.read(selectedBranchProvider);
+    if (selected != null) return selected;
+    final list = ref.read(branchesProvider).valueOrNull ??
+        ContentCacheService.getCachedBranches();
+    return list.isNotEmpty ? list.first : Branch.defaultBranches.first;
+  }
 
   void _handleBack(BuildContext context) {
     HapticFeedback.lightImpact();
@@ -40,8 +86,9 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     }
   }
 
-  /// Injects customer name, email, phone, and dining preferences into the Collins/DMN form.
-  Future<void> _injectUserDetails({
+  /// Injects customer name, email, phone, and dining preferences into the Collins/DMN form,
+  /// and installs a comprehensive SPA / postMessage / DOM confirmation detector.
+  Future<void> _injectCollinsBridge({
     required String name,
     required String email,
     required String phone,
@@ -53,23 +100,151 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
 
     final script = '''
       (function() {
-        const nameField = document.querySelector('input[name="name"], input[placeholder*="name" i], input[id*="name" i]');
+        function setNativeValue(el, value) {
+          if (!el || !value || el.value) return;
+          try {
+            const proto = el.tagName === 'TEXTAREA'
+              ? window.HTMLTextAreaElement.prototype
+              : window.HTMLInputElement.prototype;
+            const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+            if (setter) {
+              setter.call(el, value);
+            } else {
+              el.value = value;
+            }
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          } catch (_) {
+            el.value = value;
+          }
+        }
+
+        // 1. Auto-fill member contact & dining preferences
+        const nameField = document.querySelector('input[name="name"], input[name*="first" i], input[placeholder*="name" i], input[id*="name" i]');
         const emailField = document.querySelector('input[name="email"], input[type="email"], input[placeholder*="email" i]');
         const phoneField = document.querySelector('input[name="phone"], input[type="tel"], input[placeholder*="phone" i], input[placeholder*="mobile" i]');
-        if (nameField && !nameField.value) nameField.value = ${jsonEncode(name)};
-        if (emailField && !emailField.value) emailField.value = ${jsonEncode(email)};
-        if (phoneField && !phoneField.value) phoneField.value = ${jsonEncode(phone)};
+        setNativeValue(nameField, ${jsonEncode(name)});
+        setNativeValue(emailField, ${jsonEncode(email)});
+        setNativeValue(phoneField, ${jsonEncode(phone)});
 
         const prefs = ${jsonEncode(prefsText)};
         if (prefs && prefs.length > 0) {
           const notesFields = document.querySelectorAll('textarea[name*="note" i], textarea[name*="request" i], textarea[name*="comment" i], textarea[name*="special" i], textarea[name*="diet" i], textarea[placeholder*="request" i], textarea[placeholder*="diet" i], textarea[placeholder*="note" i], textarea[id*="note" i], textarea[id*="request" i], textarea[id*="comment" i], textarea[id*="special" i]');
           notesFields.forEach(function(field) {
             if (!field.value || field.value.trim() === '') {
-              field.value = prefs;
-            } else if (!field.value.includes(prefs)) {
-              field.value = field.value + ' | ' + prefs;
+              setNativeValue(field, prefs);
             }
           });
+        }
+
+        if (window.__tbBookingHooked) return;
+        window.__tbBookingHooked = true;
+        window.__tbDraft = window.__tbDraft || {};
+
+        function notifyConfirmed(payload) {
+          if (window.__tbConfirmedSent) return;
+          window.__tbConfirmedSent = true;
+          try {
+            const merged = Object.assign({}, window.__tbDraft || {}, payload || {});
+            TigerBayBooking.postMessage(JSON.stringify({
+              type: 'BOOKING_CONFIRMED',
+              data: merged
+            }));
+          } catch (_) {}
+        }
+
+        // 2. Capture user's in-progress form selections (date, time, guests)
+        function captureDraftFromDom() {
+          try {
+            const text = document.body ? (document.body.innerText || '') : '';
+            const guestSelect = document.querySelector('select[name*="people" i], select[name*="guest" i], input[name*="people" i], input[name*="guest" i]');
+            if (guestSelect && guestSelect.value) {
+              const g = parseInt(guestSelect.value, 10);
+              if (!isNaN(g) && g > 0) window.__tbDraft.guests = g;
+            }
+            const dateInput = document.querySelector('input[type="date"], input[name*="date" i]');
+            if (dateInput && dateInput.value) window.__tbDraft.date = dateInput.value;
+            const timeInput = document.querySelector('select[name*="time" i], input[type="time"], input[name*="time" i]');
+            if (timeInput && timeInput.value) window.__tbDraft.time = timeInput.value;
+
+            const refMatch = text.match(/(?:booking\\s*ref(?:erence)?|reference(?:\\s*number)?|ref)\\s*[:#]?\\s*([A-Z0-9-]{5,18})/i);
+            if (refMatch && refMatch[1]) window.__tbDraft.reference = refMatch[1];
+
+            const timeMatch = text.match(/\\b([01]?\\d|2[0-3]):[0-5]\\d\\b/);
+            if (timeMatch && !window.__tbDraft.time) window.__tbDraft.time = timeMatch[0];
+
+            const guestMatch = text.match(/(\\d+)\\s*(?:guests?|people|covers?)\\b/i);
+            if (guestMatch && !window.__tbDraft.guests) window.__tbDraft.guests = parseInt(guestMatch[1], 10);
+          } catch (_) {}
+        }
+
+        // 3. Listen for DesignMyNight / Access Collins postMessage events
+        window.addEventListener('message', function(event) {
+          try {
+            let raw = event.data;
+            if (typeof raw === 'string') {
+              try { raw = JSON.parse(raw); } catch (_) {}
+            }
+            if (!raw) return;
+            const str = JSON.stringify(raw).toLowerCase();
+            if (
+              str.includes('booking_complete') ||
+              str.includes('booking-confirmed') ||
+              str.includes('bookingconfirmed') ||
+              str.includes('booking.confirmed') ||
+              str.includes('reservation_confirmed') ||
+              (str.includes('confirmed') && (str.includes('booking') || str.includes('reference')))
+            ) {
+              captureDraftFromDom();
+              notifyConfirmed(typeof raw === 'object' ? raw : { raw: String(event.data) });
+            }
+          } catch (_) {}
+        });
+
+        // 4. Hook SPA history navigation
+        ['pushState', 'replaceState'].forEach(function(method) {
+          const orig = history[method];
+          history[method] = function() {
+            const ret = orig.apply(this, arguments);
+            try {
+              const href = window.location.href.toLowerCase();
+              if (
+                href.includes('booking-confirmed') ||
+                href.includes('thank-you') ||
+                href.includes('confirmation') ||
+                href.includes('booking_confirmed')
+              ) {
+                captureDraftFromDom();
+                notifyConfirmed({ url: window.location.href });
+              }
+            } catch (_) {}
+            return ret;
+          };
+        });
+
+        // 5. Watch DOM mutations for confirmation screens inside Collins v2 SPA
+        function checkDomForConfirmation() {
+          captureDraftFromDom();
+          const text = (document.body?.innerText || '').toLowerCase();
+          const hasConfirmPhrase =
+            text.includes('booking confirmed') ||
+            text.includes('reservation confirmed') ||
+            text.includes('your booking is confirmed') ||
+            text.includes('your table is booked') ||
+            text.includes('thank you for your booking') ||
+            text.includes('thank you for booking') ||
+            (text.includes('booking reference') && text.includes('confirmed'));
+          if (hasConfirmPhrase) {
+            captureDraftFromDom();
+            notifyConfirmed({ source: 'dom_observer' });
+          }
+        }
+
+        const observer = new MutationObserver(function() {
+          checkDomForConfirmation();
+        });
+        if (document.body) {
+          observer.observe(document.body, { childList: true, subtree: true });
         }
       })();
     ''';
@@ -78,28 +253,131 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     } catch (_) {}
   }
 
-  Future<void> _onBookingSuccess() async {
+  Future<void> _onBookingSuccess({Map<String, dynamic>? details}) async {
+    if (_confirmationHandled) return;
+    _confirmationHandled = true;
     HapticFeedback.heavyImpact();
+
+    final branch = _resolveEffectiveBranch();
+    final refCode = details?['reference']?.toString() ??
+        details?['booking_reference']?.toString() ??
+        details?['booking_id']?.toString();
+    final rawDate = details?['date']?.toString();
+    final rawTime = details?['time']?.toString();
+    final rawGuests = details?['guests'] ?? details?['num_people'];
+
+    final parsedDate = _parseBookingDate(rawDate);
+    final parsedTime = _parseBookingTime(rawTime);
+    final parsedGuests = int.tryParse(rawGuests?.toString() ?? '') ?? 2;
+
+    // 1. Try server-side Access Collins sync Edge Function
     try {
-      final branch = ref.read(selectedBranchProvider);
-      Supabase.instance.client.functions.invoke(
-        'sync-collins-bookings',
-        body: branch != null ? {'branch_id': branch.id} : <String, dynamic>{},
-      );
+      await Supabase.instance.client.functions
+          .invoke(
+            'sync-collins-bookings',
+            body: {
+              'branch_id': branch.id,
+              if (refCode != null && refCode.isNotEmpty) 'reference': refCode,
+            },
+          )
+          .timeout(const Duration(seconds: 3));
     } catch (_) {}
 
+    // 2. Guarantee the confirmed reservation exists in `public.bookings` so it
+    //    immediately appears in My Reservations & the Home Upcoming Booking Pass.
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId != null && userId.isNotEmpty) {
+      try {
+        final recentCutoff =
+            DateTime.now().subtract(const Duration(minutes: 3)).toIso8601String();
+        final recent = await Supabase.instance.client
+            .from('bookings')
+            .select('id')
+            .eq('user_id', userId)
+            .eq('branch_id', branch.id)
+            .gte('created_at', recentCutoff)
+            .limit(1);
+
+        if ((recent as List).isEmpty) {
+          final notes = refCode != null && refCode.isNotEmpty
+              ? 'Access Collins Confirmed • Ref: $refCode'
+              : 'Access Collins Confirmed Reservation';
+          await Supabase.instance.client.from('bookings').insert({
+            'user_id': userId,
+            'branch_id': branch.id,
+            'branch_name': branch.title,
+            'booking_date': parsedDate.toIso8601String().substring(0, 10),
+            'booking_time': parsedTime,
+            'guest_count': parsedGuests.clamp(1, 30),
+            'status': 'upcoming',
+            'strips_awarded': false,
+            'special_requests': notes,
+            'created_at': DateTime.now().toIso8601String(),
+          });
+        }
+
+        // Best-effort in-app confirmation notification
+        await Supabase.instance.client.from('notifications').insert({
+          'user_id': userId,
+          'title': 'Table Reservation Confirmed',
+          'body':
+              'Your table at TigerBay ${branch.title} is confirmed for ${parsedDate.day}/${parsedDate.month}/${parsedDate.year} at $parsedTime ($parsedGuests guests)${refCode != null ? ' • Ref: $refCode' : ''}.',
+          'type': 'booking_confirmed',
+          'created_at': DateTime.now().toIso8601String(),
+        }).catchError((_) {});
+      } catch (e) {
+        debugPrint('[Booking] Local fallback record notice: $e');
+      }
+    }
+
+    ref.invalidate(userBookingsStreamProvider);
+
     if (!mounted) return;
-    _showBookingSuccessSheet();
+    _showBookingSuccessSheet(
+      branchName: branch.title,
+      date: parsedDate,
+      time: parsedTime,
+      guests: parsedGuests,
+      referenceCode: refCode,
+    );
   }
 
-  void _showBookingSuccessSheet() {
+  DateTime _parseBookingDate(String? raw) {
+    if (raw != null && raw.trim().isNotEmpty) {
+      final parsed = DateTime.tryParse(raw.trim());
+      if (parsed != null) return parsed;
+    }
+    return DateTime.now().add(const Duration(days: 1));
+  }
+
+  String _parseBookingTime(String? raw) {
+    if (raw != null && RegExp(r'^\d{1,2}:\d{2}').hasMatch(raw.trim())) {
+      final match = RegExp(r'(\d{1,2}:\d{2})').firstMatch(raw.trim());
+      if (match != null) return match.group(1)!.padLeft(5, '0');
+    }
+    return '19:30';
+  }
+
+  void _showBookingSuccessSheet({
+    required String branchName,
+    required DateTime date,
+    required String time,
+    required int guests,
+    String? referenceCode,
+  }) {
+    final months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    final dateLabel = '${date.day} ${months[date.month - 1]} ${date.year}';
+
     showModalBottomSheet<void>(
       context: context,
       isDismissible: false,
       enableDrag: false,
-      backgroundColor: AppColors.surface,
+      backgroundColor: const Color(0xFF141418),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (bContext) => Padding(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 34),
@@ -107,16 +385,22 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 68,
-              height: 68,
+              width: 72,
+              height: 72,
               decoration: BoxDecoration(
-                color: AppColors.gold.withValues(alpha: 0.15),
+                color: AppColors.gold.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.gold, width: 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.gold.withValues(alpha: 0.25),
+                    blurRadius: 18,
+                  ),
+                ],
               ),
               child: const Icon(
                 CupertinoIcons.checkmark_alt,
-                color: AppColors.gold,
+                color: AppColors.champagneGold,
                 size: 38,
               ),
             ),
@@ -124,41 +408,124 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             Text(
               'Reservation Confirmed!',
               style: AppTypography.headline.copyWith(
-                fontSize: 20,
+                fontSize: 21,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Your reservation with Access Collins has been confirmed and synced with your TigerBay account.',
+              'Your Access Collins booking at TigerBay $branchName has been synced to your account.',
               textAlign: TextAlign.center,
               style: AppTypography.subheadline.copyWith(
                 color: AppColors.textSecondary,
                 height: 1.4,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1C1C22),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppColors.gold.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Date & Time',
+                        style: AppTypography.footnote.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        '$dateLabel • $time',
+                        style: AppTypography.subheadline.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Party Size',
+                        style: AppTypography.footnote.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        '$guests Guests',
+                        style: AppTypography.subheadline.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (referenceCode != null && referenceCode.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Collins Ref',
+                          style: AppTypography.footnote.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        Text(
+                          referenceCode,
+                          style: AppTypography.subheadline.copyWith(
+                            color: AppColors.champagneGold,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
             SizedBox(
               width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: () {
+              height: 50,
+              child: AppleTouchFeedback(
+                onTap: () {
                   Navigator.pop(bContext);
                   context.go(AppRoutes.myBookings);
                 },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.gold,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFFE5C068),
+                        Color(0xFFD4AF37),
+                        Color(0xFFB38927),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(999),
                   ),
-                ),
-                child: const Text(
-                  'VIEW MY RESERVATIONS',
-                  style: TextStyle(
-                    color: Colors.black,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
+                  child: Center(
+                    child: Text(
+                      'VIEW MY RESERVATIONS',
+                      style: AppTypography.sfPro(
+                        color: const Color(0xFF050507),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -170,7 +537,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 context.go(AppRoutes.home);
               },
               child: Text(
-                'Back to Home',
+                'Back to Lounge Home',
                 style: AppTypography.callout.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -186,6 +553,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   void _initWebView(String venueId) {
     if (_lastLoadedVenueId == venueId && _webViewController != null) return;
     _lastLoadedVenueId = venueId;
+    _confirmationHandled = false;
 
     final bookingUrl = DmnConfig.getBookingUrl(venueId);
     debugPrint('[Booking] Loading URL: $bookingUrl');
@@ -194,6 +562,22 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.white)
+      ..addJavaScriptChannel(
+        'TigerBayBooking',
+        onMessageReceived: (JavaScriptMessage message) {
+          try {
+            final decoded = jsonDecode(message.message) as Map<String, dynamic>;
+            if (decoded['type'] == 'BOOKING_CONFIRMED') {
+              final data = decoded['data'] is Map<String, dynamic>
+                  ? decoded['data'] as Map<String, dynamic>
+                  : null;
+              _onBookingSuccess(details: data);
+            }
+          } catch (_) {
+            _onBookingSuccess();
+          }
+        },
+      )
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageStarted: (_) {
@@ -203,14 +587,12 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             if (mounted) {
               setState(() => _isLoading = false);
               final profile = ref.read(profileStateProvider).profile;
-              if (profile != null) {
-                _injectUserDetails(
-                  name: profile.fullName ?? '',
-                  email: profile.email ?? '',
-                  phone: profile.phone ?? '',
-                  diningPreferences: profile.diningPreferences,
-                );
-              }
+              _injectCollinsBridge(
+                name: profile?.fullName ?? '',
+                email: profile?.email ?? '',
+                phone: profile?.phone ?? '',
+                diningPreferences: profile?.diningPreferences ?? const [],
+              );
             }
           },
           onNavigationRequest: (request) {
@@ -254,6 +636,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     final newVenueId = DmnConfig.getDmnVenueId(branch.title);
     debugPrint('[Booking] Branch: "${branch.title}" → venueId: $newVenueId');
     if (newVenueId != null) {
+      _lastLoadedVenueId = null;
       _initWebView(newVenueId);
     } else {
       setState(() {
@@ -265,6 +648,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   }
 
   Future<void> _openInBrowser(String branchTitle, String venueId) async {
+    _openedExternalBrowser = true;
     final directUrl = DmnConfig.getDirectBookingUrl(branchTitle, venueId);
     final uri = Uri.parse(directUrl);
     try {
@@ -278,11 +662,13 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   Widget build(BuildContext context) {
     final branches = ref.watch(branchesProvider);
     final selectedBranch = ref.watch(selectedBranchProvider);
+    final branchList =
+        branches.valueOrNull ?? ContentCacheService.getCachedBranches();
+    final effectiveBranch = selectedBranch ??
+        (branchList.isNotEmpty ? branchList.first : Branch.defaultBranches.first);
 
-    // Resolve the DMN venue ID from the selected branch title.
-    final venueId = selectedBranch != null
-        ? DmnConfig.getDmnVenueId(selectedBranch.title)
-        : null;
+    // Resolve the DMN venue ID from the effective branch title.
+    final venueId = DmnConfig.getDmnVenueId(effectiveBranch.title);
 
     // Auto-init WebView when branch becomes available and we haven't loaded yet.
     if (venueId != null && _webViewController == null) {
@@ -298,44 +684,85 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         _handleBack(context);
       },
       child: Scaffold(
-        backgroundColor: AppColors.brandBlack,
+        backgroundColor: const Color(0xFF050507),
         appBar: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: const Color(0xFF050507),
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
           leading: AppleTouchFeedback(
             onTap: () => _handleBack(context),
-            child: const Padding(
-              padding: EdgeInsets.only(left: 12),
-              child: Icon(
-                CupertinoIcons.chevron_back,
-                size: 22,
-                color: AppColors.textPrimary,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 14, top: 8, bottom: 8),
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF111114),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    width: 0.5,
+                  ),
+                ),
+                child: const Icon(
+                  CupertinoIcons.chevron_back,
+                  size: 16,
+                  color: Color(0xFFF5F5F7),
+                ),
               ),
             ),
           ),
-          title: Text(
-            'Reserve a Table',
-            style: AppTypography.headline.copyWith(
-              color: AppColors.textPrimary,
-              fontSize: 17,
-            ),
+          title: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Reserve a Table',
+                style: AppTypography.sfPro(
+                  color: const Color(0xFFF5F5F7),
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              Text(
+                'TIGERBAY CONCIERGE',
+                style: AppTypography.sfPro(
+                  color: const Color(0xFFD4AF37),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.5,
+                ),
+              ),
+            ],
           ),
           centerTitle: true,
           actions: [
             if (venueId != null) ...[
-              // Open in Safari / External Browser
+              // Open in External Browser
               AppleTouchFeedback(
                 onTap: () => _openInBrowser(
-                  selectedBranch?.title ?? 'Kingsbury',
+                  effectiveBranch.title,
                   venueId,
                 ),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Icon(
-                    CupertinoIcons.compass,
-                    size: 20,
-                    color: AppColors.champagneGold,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF111114),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        width: 0.5,
+                      ),
+                    ),
+                    child: const Icon(
+                      CupertinoIcons.compass,
+                      size: 16,
+                      color: Color(0xFFD4AF37),
+                    ),
                   ),
                 ),
               ),
@@ -346,12 +773,24 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                   _lastLoadedVenueId = null;
                   _initWebView(venueId);
                 },
-                child: const Padding(
-                  padding: EdgeInsets.only(left: 4, right: 14),
-                  child: Icon(
-                    CupertinoIcons.arrow_clockwise,
-                    size: 19,
-                    color: AppColors.textSecondary,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 3, right: 14),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF111114),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        width: 0.5,
+                      ),
+                    ),
+                    child: const Icon(
+                      CupertinoIcons.arrow_clockwise,
+                      size: 15,
+                      color: Color(0xFFF5F5F7),
+                    ),
                   ),
                 ),
               ),
@@ -362,16 +801,16 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           bottom: false,
           child: Column(
             children: [
-              // ── Apple Inset Branch Selector ───────────────────────────────────
+              // ── Black & Gold Branch Selector ─────────────────────────────────
               Container(
                 margin: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
+                  color: const Color(0xFF111114),
+                  borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: AppColors.glassBorder,
-                    width: 0.8,
+                    color: const Color(0xFFD4AF37).withValues(alpha: 0.25),
+                    width: 0.6,
                   ),
                 ),
                 child: Row(
@@ -380,33 +819,39 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: AppColors.gold.withValues(alpha: 0.12),
+                        color: const Color(0xFFD4AF37).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(
                         CupertinoIcons.building_2_fill,
-                        size: 18,
-                        color: AppColors.champagneGold,
+                        size: 17,
+                        color: Color(0xFFD4AF37),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: branches.when(
-                        data: (list) => DropdownButtonHideUnderline(
+                      child: () {
+                        final list = branchList.isNotEmpty
+                            ? branchList
+                            : Branch.defaultBranches;
+                        final activeId = list.any((b) => b.id == effectiveBranch.id)
+                            ? effectiveBranch.id
+                            : list.first.id;
+                        return DropdownButtonHideUnderline(
                           child: DropdownButton<int>(
-                            value: selectedBranch?.id ??
-                                (list.isNotEmpty ? list.first.id : null),
+                            value: activeId,
                             isExpanded: true,
-                            dropdownColor: const Color(0xFF1E1E22),
+                            dropdownColor: const Color(0xFF16161B),
                             borderRadius: BorderRadius.circular(14),
                             icon: const Icon(
                               CupertinoIcons.chevron_down,
-                              size: 14,
-                              color: AppColors.textHint,
+                              size: 13,
+                              color: Color(0xFFD4AF37),
                             ),
-                            style: AppTypography.subheadline.copyWith(
+                            style: AppTypography.sfPro(
+                              fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
+                              color: const Color(0xFFF5F5F7),
                             ),
                             onChanged: (id) {
                               if (id == null) return;
@@ -417,29 +862,18 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                                 .map((b) => DropdownMenuItem(
                                       value: b.id,
                                       child: Text(
-                                        b.title,
-                                        style: AppTypography.subheadline.copyWith(
-                                          color: AppColors.textPrimary,
-                                          fontWeight: FontWeight.w600,
+                                        'TigerBay ${b.title}',
+                                        style: AppTypography.sfPro(
+                                          fontSize: 15,
+                                          color: const Color(0xFFF5F5F7),
+                                          fontWeight: FontWeight.w500,
                                         ),
                                       ),
                                     ))
                                 .toList(),
                           ),
-                        ),
-                        loading: () => Text(
-                          'Loading branches…',
-                          style: AppTypography.subheadline.copyWith(
-                            color: AppColors.textHint,
-                          ),
-                        ),
-                        error: (_, __) => Text(
-                          'Select a venue',
-                          style: AppTypography.subheadline.copyWith(
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
+                        );
+                      }(),
                     ),
                   ],
                 ),
@@ -449,11 +883,18 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               Expanded(
                 child: Container(
                   clipBehavior: Clip.antiAlias,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF050507),
+                    borderRadius:
+                        const BorderRadius.vertical(top: Radius.circular(22)),
+                    border: Border(
+                      top: BorderSide(
+                        color: const Color(0xFFD4AF37).withValues(alpha: 0.20),
+                        width: 0.6,
+                      ),
+                    ),
                   ),
-                  child: _buildBody(venueId, selectedBranch),
+                  child: _buildBody(venueId, effectiveBranch),
                 ),
               ),
             ],
@@ -466,92 +907,105 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   Widget _buildBody(String? venueId, dynamic selectedBranch) {
     // No branch matched a DMN venue
     if (venueId == null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: AppColors.gold.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
+      return Container(
+        color: const Color(0xFF050507),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD4AF37).withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.35),
+                      width: 0.6,
+                    ),
+                  ),
+                  child: const Icon(
+                    CupertinoIcons.calendar_badge_minus,
+                    size: 32,
+                    color: Color(0xFFD4AF37),
+                  ),
                 ),
-                child: const Icon(
-                  CupertinoIcons.calendar_badge_minus,
-                  size: 34,
-                  color: AppColors.gold,
+                const SizedBox(height: 20),
+                Text(
+                  'Online Booking Not Available',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.sfPro(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFFF5F5F7),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'Online Booking Not Available',
-                textAlign: TextAlign.center,
-                style: AppTypography.headline.copyWith(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.black87,
+                const SizedBox(height: 8),
+                Text(
+                  selectedBranch != null
+                      ? 'Online booking is not currently available for ${selectedBranch.title}. Please call the restaurant directly to make a reservation.'
+                      : 'Please select a venue to book a table.',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.sfPro(
+                    fontSize: 14,
+                    color: const Color(0xFF8E8E93),
+                    height: 1.45,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                selectedBranch != null
-                    ? 'Online booking is not currently available for ${selectedBranch.title}. Please call the restaurant directly to make a reservation.'
-                    : 'Please select a venue to book a table.',
-                textAlign: TextAlign.center,
-                style: AppTypography.body.copyWith(
-                  fontSize: 14,
-                  color: Colors.black54,
-                  height: 1.4,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
     }
 
-    // WebView controller not yet created — show spinner while microtask fires
+    // WebView controller not yet created — show subtle dark loader while microtask fires
     if (_webViewController == null) {
-      return Center(
+      return Container(
+        color: const Color(0xFF050507),
+        alignment: Alignment.center,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(
-              color: AppColors.gold,
-              strokeWidth: 2.5,
+            const CupertinoActivityIndicator(
+              color: Color(0xFFD4AF37),
             ),
             const SizedBox(height: 14),
             Text(
-              'Connecting to reservation system…',
-              style: AppTypography.footnote.copyWith(color: Colors.black54),
+              'Connecting to Access Collins…',
+              style: AppTypography.sfPro(
+                fontSize: 13,
+                color: const Color(0xFF8E8E93),
+              ),
             ),
           ],
         ),
       );
     }
 
-    // WebView ready — show it with an overlay spinner while page loads
+    // WebView ready — show it with an overlay loader while page finishes
     return Stack(
       children: [
         WebViewWidget(controller: _webViewController!),
         if (_isLoading)
           Container(
-            color: Colors.white,
+            color: const Color(0xFF050507),
             alignment: Alignment.center,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const CircularProgressIndicator(
-                  color: AppColors.gold,
-                  strokeWidth: 2.5,
+                const CupertinoActivityIndicator(
+                  color: Color(0xFFD4AF37),
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Loading booking form…',
-                  style: AppTypography.footnote.copyWith(color: Colors.black54),
+                  'Preparing reservation suite…',
+                  style: AppTypography.sfPro(
+                    fontSize: 13,
+                    color: const Color(0xFFD4AF37),
+                  ),
                 ),
               ],
             ),

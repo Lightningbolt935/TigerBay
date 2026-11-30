@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/services/content_cache_service.dart';
 import '../../../data/models/user_model.dart';
 import '../../auth/providers/auth_provider.dart';
 class ProfileState {
@@ -40,13 +41,19 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
   final SupabaseClient _supabase;
   final String _userId;
 
-  ProfileNotifier(this._supabase, this._userId) : super(const ProfileState()) {
+  ProfileNotifier(this._supabase, this._userId)
+      : super(ProfileState(
+          profile:
+              ContentCacheService.getCachedProfile(expectedUserId: _userId),
+        )) {
     _load();
   }
 
   Future<void> _load() async {
     if (_userId.isEmpty) return;
-    state = state.copyWith(isLoading: true);
+    if (state.profile == null) {
+      state = state.copyWith(isLoading: true);
+    }
     try {
       final data = await _supabase
           .from('profiles')
@@ -263,6 +270,7 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
       if (res.status >= 400) {
         await _supabase.from('profiles').delete().eq('id', _userId);
       }
+      await ContentCacheService.clearUserSessionCache();
       await _supabase.auth.signOut();
       state = const ProfileState();
       return true;
@@ -270,6 +278,7 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
       debugPrint('[ProfileProvider] Error invoking delete-account: $e');
       try {
         await _supabase.from('profiles').delete().eq('id', _userId);
+        await ContentCacheService.clearUserSessionCache();
         await _supabase.auth.signOut();
         state = const ProfileState();
         return true;

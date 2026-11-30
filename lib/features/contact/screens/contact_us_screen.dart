@@ -20,15 +20,16 @@ Future<void> showContactUsModal(
 }) {
   return showModalBottomSheet(
     context: context,
-    backgroundColor: const Color(0xFF141416),
-    barrierColor: Colors.black.withValues(alpha: 0.8),
+    useRootNavigator: true,
+    backgroundColor: const Color(0xFF0A0A0E),
+    barrierColor: Colors.black.withValues(alpha: 0.82),
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
-    builder: (_) => Padding(
+    builder: (sheetCtx) => Padding(
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+        bottom: MediaQuery.of(sheetCtx).viewInsets.bottom,
       ),
       child: FractionallySizedBox(
         heightFactor: 0.9,
@@ -57,21 +58,22 @@ class ContactUsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1012),
+      backgroundColor: const Color(0xFF050507),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF141416),
+        backgroundColor: const Color(0xFF050507),
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Colors.white, size: 20),
+              color: Color(0xFFD4AF37), size: 18),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(
+        title: const Text(
           'Contact & Enquiries',
-          style: GoogleFonts.poppins(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFFF5F5F7),
           ),
         ),
       ),
@@ -452,7 +454,14 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
         ],
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              widget.isModal
+                  ? MediaQuery.of(context).padding.bottom + 28
+                  : MediaQuery.of(context).padding.bottom + 124,
+            ),
             physics: const BouncingScrollPhysics(),
             child: Form(
               key: _formKey,
@@ -776,18 +785,18 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Submit Button
+                  // Submit Button (Brushed Gold Pill)
                   SizedBox(
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.gold,
-                        foregroundColor: Colors.black,
+                        backgroundColor: const Color(0xFFD4AF37),
+                        foregroundColor: const Color(0xFF050507),
                         disabledBackgroundColor:
-                            AppColors.gold.withValues(alpha: 0.5),
+                            const Color(0xFFD4AF37).withValues(alpha: 0.45),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(100),
                         ),
                         elevation: 0,
                       ),
@@ -797,28 +806,30 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
                               width: 22,
                               height: 22,
                               child: CircularProgressIndicator(
-                                color: Colors.black,
+                                color: Color(0xFF050507),
                                 strokeWidth: 2.2,
                               ),
                             )
-                          : Row(
+                          : const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.send_rounded,
-                                    size: 18, color: Colors.black),
-                                const SizedBox(width: 8),
+                                Icon(Icons.send_rounded,
+                                    size: 17, color: Color(0xFF050507)),
+                                SizedBox(width: 8),
                                 Text(
                                   'SEND ENQUIRY',
-                                  style: GoogleFonts.poppins(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.0,
+                                    letterSpacing: 0.8,
+                                    color: Color(0xFF050507),
                                   ),
                                 ),
                               ],
                             ),
                     ),
                   ),
+                  const SizedBox(height: 12),
                 ],
               ),
             ),

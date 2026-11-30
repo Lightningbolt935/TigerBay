@@ -220,27 +220,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       // ── Gate 3: Authenticated — Profile Loading Guard ─────────────────
-      // If cold-starting on splash, wait on splash until ready.
-      if (!profileState.isReady) {
+      // Only wait on splash if we have neither a fresh nor cached profile yet.
+      if (!profileState.isReady && profileState.profile == null) {
         if (loc == AppRoutes.splash) return null;
-        if (loc == AppRoutes.membershipPaywall) return null;
-        if (loc == AppRoutes.login || loc == AppRoutes.register) {
-          // Authenticated user on login/register screen — immediately send to home or paywall
-          return (!isMembershipActive || isMembershipExpired)
-              ? AppRoutes.membershipPaywall
-              : AppRoutes.home;
-        }
-        // If the user already has a loaded profile (in-app session) and is just refreshing in the background,
-        // NEVER boot them out to splash or home!
-        if (profileState.profile != null) {
-          return null;
-        }
         if (profileState.loadStatus == ProfileLoadStatus.error) {
           debugPrint(
               '[TigerBay Router] Profile error — allowing home with fallback.');
           return loc == AppRoutes.home ? null : AppRoutes.home;
         }
-        return loc == AppRoutes.splash ? null : AppRoutes.splash;
+        return AppRoutes.splash;
       }
 
       // ── Gate 3.5: Restricted Account State (Statutory Refund Review) ─────────
@@ -267,10 +255,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // ── Gate 4: Membership Wall Guard ─────────────────────────────────
       // TigerBay requires an active membership to access club features (/home, /booking, etc.).
-      // If the user's membership is inactive or expired:
-      // They MUST ONLY be able to view the membership wall (/membership-paywall).
-      // They can NEVER access their dashboard or club tabs until membership is active.
-      if (!isMembershipActive || isMembershipExpired) {
+      // Only gate when profile is loaded and confirmed inactive/expired.
+      if (profile != null && (!isMembershipActive || isMembershipExpired)) {
         if (loc == AppRoutes.membershipPaywall ||
             loc == AppRoutes.manageMembership ||
             loc == AppRoutes.forgotPassword ||
