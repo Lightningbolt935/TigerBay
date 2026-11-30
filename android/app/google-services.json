@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "593841551014-58vaegobjnms1cil9hiiep6d6bcbbvdr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tigerbay.tigerbay_app",
+            "certificate_hash": "3848433cb5c06dd81e44d49b745088bd1f9f8dc8"
+          }
+        },
+        {
           "client_id": "593841551014-cr36pa3bosfhpqlfj5efras2tht0nbq4.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
