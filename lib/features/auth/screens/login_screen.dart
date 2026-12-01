@@ -768,19 +768,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           },
         ),
         const SizedBox(height: 14),
-        Text(
-          'TigerBay',
-          style: GoogleFonts.cinzel(
-            fontSize: 26,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 3.5,
-            color: AppColors.brandRed,
-            shadows: [
-              Shadow(
-                color: AppColors.brandRed.withValues(alpha: 0.45),
-                blurRadius: 16,
-              ),
-            ],
+        Semantics(
+          label: 'TigerBay',
+          child: Image.asset(
+            'assets/images/tigerbay_wordmark.png',
+            height: 48,
+            fit: BoxFit.contain,
           ),
         ),
         const SizedBox(height: 3),

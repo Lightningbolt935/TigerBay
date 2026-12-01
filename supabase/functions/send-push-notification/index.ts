@@ -31,9 +31,10 @@ interface OutboundNotificationRow {
   id: string
   customer_id: string
   title: string
-  body: string
-  data: Record<string, string> | null
-  notification_type: string | null
+  message?: string | null
+  body?: string | null
+  data?: Record<string, string> | null
+  notification_type?: string | null
   created_at: string
 }
 
@@ -46,10 +47,9 @@ interface WebhookPayload {
 }
 
 interface PushTokenRow {
-  id: string
-  customer_id: string
-  device_token: string
-  platform: string | null
+  user_id: string
+  fcm_token: string
+  device_os: string | null
 }
 
 interface FirebaseServiceAccount {
@@ -60,7 +60,7 @@ interface FirebaseServiceAccount {
 }
 
 interface FcmSendResult {
-  tokenId: string
+  userId: string
   deviceToken: string
   success: boolean
   shouldDelete: boolean
@@ -171,8 +171,8 @@ async function fetchPushTokensForCustomer(
 ): Promise<PushTokenRow[]> {
   const { data, error } = await supabase
     .from('user_push_tokens')
-    .select('id, customer_id, device_token, platform')
-    .eq('customer_id', customerId)
+    .select('user_id, fcm_token, device_os')
+    .eq('user_id', customerId)
 
   if (error) {
     throw new Error(
@@ -214,7 +214,7 @@ async function sendFcmMessageToToken(params: {
 
   const messageBody = {
     message: {
-      token: tokenRow.device_token,
+      token: tokenRow.fcm_token,
       notification: {
         title,
         body,
@@ -223,10 +223,16 @@ async function sendFcmMessageToToken(params: {
       android: {
         priority: 'HIGH',
         notification: {
+          channel_id: 'tigerbay_alerts',
+          icon: 'ic_stat_tigerbay',
+          color: '#111114',
           sound: 'default',
         },
       },
       apns: {
+        headers: {
+          'apns-priority': '10',
+        },
         payload: {
           aps: {
             sound: 'default',
@@ -249,8 +255,8 @@ async function sendFcmMessageToToken(params: {
 
     if (fcmResponse.ok) {
       return {
-        tokenId: tokenRow.id,
-        deviceToken: tokenRow.device_token,
+        userId: tokenRow.user_id,
+        deviceToken: tokenRow.fcm_token,
         success: true,
         shouldDelete: false,
         httpStatus: fcmResponse.status,
@@ -280,8 +286,8 @@ async function sendFcmMessageToToken(params: {
     }
 
     return {
-      tokenId: tokenRow.id,
-      deviceToken: tokenRow.device_token,
+      userId: tokenRow.user_id,
+      deviceToken: tokenRow.fcm_token,
       success: false,
       shouldDelete: isUnregistered,
       httpStatus: fcmResponse.status,
@@ -289,8 +295,8 @@ async function sendFcmMessageToToken(params: {
     }
   } catch (networkError) {
     return {
-      tokenId: tokenRow.id,
-      deviceToken: tokenRow.device_token,
+      userId: tokenRow.user_id,
+      deviceToken: tokenRow.fcm_token,
       success: false,
       shouldDelete: false,
       httpStatus: null,
@@ -305,21 +311,23 @@ async function sendFcmMessageToToken(params: {
 
 async function deleteStaleToken(
   supabase: SupabaseClient,
-  tokenId: string,
+  userId: string,
+  fcmToken: string,
 ): Promise<void> {
   const { error } = await supabase
     .from('user_push_tokens')
     .delete()
-    .eq('id', tokenId)
+    .eq('user_id', userId)
+    .eq('fcm_token', fcmToken)
 
   if (error) {
     console.error(
-      `[token-hygiene] Failed to delete stale token row ${tokenId}: ${error.message}`,
+      `[token-hygiene] Failed to delete stale token for user ${userId}: ${error.message}`,
     )
     return
   }
 
-  console.log(`[token-hygiene] Deleted stale/unregistered token row ${tokenId}`)
+  console.log(`[token-hygiene] Deleted stale/unregistered token for user ${userId}`)
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -362,13 +370,15 @@ Deno.serve(async (req: Request) => {
     )
   }
 
-  if (!notificationRow.title || !notificationRow.body) {
+  const bodyText = notificationRow.message || notificationRow.body || ''
+
+  if (!notificationRow.title || !bodyText) {
     console.error(
-      '[request] Webhook payload missing title/body:',
+      '[request] Webhook payload missing title/message:',
       JSON.stringify(payload),
     )
     return jsonResponse(
-      { error: 'Payload record is missing a title or body field.' },
+      { error: 'Payload record is missing a title or message/body field.' },
       400,
     )
   }
@@ -457,6 +467,35 @@ Deno.serve(async (req: Request) => {
     )
   }
 
+  let resolvedTitle = notificationRow.title
+  let resolvedBody = bodyText
+
+  if (resolvedTitle.includes('{{') || resolvedBody.includes('{{')) {
+    try {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('full_name, email')
+        .eq('id', notificationRow.customer_id)
+        .maybeSingle()
+
+      const rawFullName = (profile?.full_name as string | null)?.trim() || ''
+      const emailPrefix =
+        (profile?.email as string | null)?.split('@')[0]?.trim() || ''
+      const fullName = rawFullName || emailPrefix || 'VIP Member'
+      const firstName = fullName.split(/\s+/)[0] || fullName
+
+      resolvedTitle = resolvedTitle
+        .replace(/\{\{\s*first_name\s*\}\}/gi, firstName)
+        .replace(/\{\{\s*(full_)?name\s*\}\}/gi, fullName)
+
+      resolvedBody = resolvedBody
+        .replace(/\{\{\s*first_name\s*\}\}/gi, firstName)
+        .replace(/\{\{\s*(full_)?name\s*\}\}/gi, fullName)
+    } catch (profileErr) {
+      console.warn('[push] Could not resolve {{name}} placeholder:', profileErr)
+    }
+  }
+
   // ── Send to every device token in parallel ───────────────────────────────
   const sendResults = await Promise.all(
     pushTokens.map((tokenRow) =>
@@ -464,10 +503,10 @@ Deno.serve(async (req: Request) => {
         projectId: firebaseServiceAccount.project_id,
         accessToken: fcmAccessToken,
         tokenRow,
-        title: notificationRow.title,
-        body: notificationRow.body,
-        data: notificationRow.data,
-        notificationType: notificationRow.notification_type,
+        title: resolvedTitle,
+        body: resolvedBody,
+        data: notificationRow.data ?? { route: '/notifications' },
+        notificationType: notificationRow.notification_type ?? 'broadcast',
       }),
     ),
   )
@@ -477,7 +516,7 @@ Deno.serve(async (req: Request) => {
 
   await Promise.all(
     staleResults.map((staleResult) =>
-      deleteStaleToken(supabase, staleResult.tokenId),
+      deleteStaleToken(supabase, staleResult.userId, staleResult.deviceToken),
     ),
   )
 

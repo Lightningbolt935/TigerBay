@@ -94,7 +94,7 @@ jobs:
           ls -la ~/Library/MobileDevice/Provisioning\ Profiles/
 
       - name: Flutter Build iOS (compile only, no codesign)
-        run: flutter build ios --release --no-codesign --build-name=2.5.0 --build-number=151
+        run: flutter build ios --release --no-codesign --build-name=2.5.1 --build-number=152
 
       - name: Xcode Archive (sign with our certificate)
         run: |

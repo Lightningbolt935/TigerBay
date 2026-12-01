@@ -171,6 +171,51 @@ class NotificationsNotifier
     }
   }
 
+  // ── Delete a single notification ────────────────────────────────────────
+  /// Optimistically removes [notificationId] from state and deletes it from
+  /// Supabase `user_notifications`, rolling back on failure.
+  Future<void> deleteNotification(String notificationId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+
+    final previous = state;
+
+    state = state.whenData(
+      (notifications) =>
+          notifications.where((n) => n.id != notificationId).toList(),
+    );
+
+    try {
+      await _client
+          .from('user_notifications')
+          .delete()
+          .eq('id', notificationId)
+          .eq('user_id', userId);
+    } catch (_) {
+      state = previous;
+      rethrow;
+    }
+  }
+
+  // ── Clear ALL notifications ─────────────────────────────────────────────
+  Future<void> clearAllNotifications() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+
+    final previous = state;
+    state = const AsyncData([]);
+
+    try {
+      await _client
+          .from('user_notifications')
+          .delete()
+          .eq('user_id', userId);
+    } catch (_) {
+      state = previous;
+      rethrow;
+    }
+  }
+
   // ── Manual refresh ───────────────────────────────────────────────────────
   /// Triggers a full re-fetch (e.g. after an error retry).
   Future<void> refresh() async {

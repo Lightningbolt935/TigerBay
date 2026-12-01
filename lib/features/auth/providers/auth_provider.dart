@@ -7,6 +7,7 @@ import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/data/models/user_model.dart';
 import 'package:tigerbay_app/data/repositories/auth_repository.dart';
 import 'package:tigerbay_app/core/utils/error_sanitizer.dart';
+import 'package:tigerbay_app/services/push_notification_service.dart';
 
 // ── Supabase client singleton ──────────────────────────────────────────────
 
@@ -113,6 +114,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         status: AuthStatus.authenticated,
         user: currentUser,
       );
+      unawaited(PushNotificationService.instance.syncTokenForCurrentUser());
     } else {
       state = state.copyWith(status: AuthStatus.unauthenticated);
     }
@@ -141,6 +143,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
           clearError: true,
           clearPendingEmail: true,
         );
+        unawaited(PushNotificationService.instance.syncTokenForCurrentUser());
       },
       pendingVerification: (email, userId) {
         // UNCONFIRMED_READ_ATTEMPT: set pending state and block navigation.

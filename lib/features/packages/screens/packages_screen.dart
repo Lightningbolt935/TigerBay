@@ -121,7 +121,9 @@ class PackagesScreen extends ConsumerWidget {
 }
 
 class PackagesViewContent extends ConsumerWidget {
-  const PackagesViewContent({super.key});
+  final bool isOffers;
+
+  const PackagesViewContent({super.key, this.isOffers = false});
 
   static const Color _tonalSurface = Color(0xFF111114);
   static const Color _ivoryText = Color(0xFFF5F5F7);
@@ -131,7 +133,11 @@ class PackagesViewContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedBranch = ref.watch(selectedBranchProvider);
-    final packagesAsync = ref.watch(packagesProvider(selectedBranch?.id));
+    final itemsAsync = ref.watch(
+      isOffers
+          ? offersProvider(selectedBranch?.id)
+          : packagesProvider(selectedBranch?.id),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,7 +146,9 @@ class PackagesViewContent extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
             child: Text(
-              'CURATED FOR TIGERBAY ${selectedBranch.title.toUpperCase()}',
+              isOffers
+                  ? 'EXCLUSIVE OFFERS FOR TIGERBAY ${selectedBranch.title.toUpperCase()}'
+                  : 'CURATED FOR TIGERBAY ${selectedBranch.title.toUpperCase()}',
               style: AppTypography.sfPro(
                 fontSize: 10.5,
                 color: _champagne,
@@ -150,22 +158,26 @@ class PackagesViewContent extends ConsumerWidget {
             ),
           ),
         Expanded(
-          child: packagesAsync.when(
+          child: itemsAsync.when(
             loading: () => const Center(
               child: CircularProgressIndicator(
                   color: _champagne, strokeWidth: 2),
             ),
             error: (err, _) => Center(
               child: Text(
-                'Could not load packages',
+                isOffers
+                    ? 'Could not load offers'
+                    : 'Could not load packages',
                 style: AppTypography.sfPro(color: _mutedText),
               ),
             ),
-            data: (packages) {
-              if (packages.isEmpty) {
+            data: (items) {
+              if (items.isEmpty) {
                 return Center(
                   child: Text(
-                    'No packages listed for this branch yet.',
+                    isOffers
+                        ? 'No offers available for this branch yet.'
+                        : 'No packages listed for this branch yet.',
                     style: AppTypography.sfPro(color: _mutedText),
                   ),
                 );
@@ -174,13 +186,14 @@ class PackagesViewContent extends ConsumerWidget {
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
                 physics: const BouncingScrollPhysics(),
-                itemCount: packages.length,
+                itemCount: items.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 18),
                 itemBuilder: (context, index) {
-                  final pkg = packages[index];
+                  final pkg = items[index];
                   return _PackageCard(
                     package: pkg,
                     branch: selectedBranch,
+                    isOffer: isOffers,
                   );
                 },
               );
@@ -195,10 +208,12 @@ class PackagesViewContent extends ConsumerWidget {
 class _PackageCard extends StatelessWidget {
   final PackageModel package;
   final Branch? branch;
+  final bool isOffer;
 
   const _PackageCard({
     required this.package,
     this.branch,
+    this.isOffer = false,
   });
 
   @override
@@ -276,38 +291,40 @@ class _PackageCard extends StatelessWidget {
                     ),
                   ),
                 ),
-              Positioned(
-                bottom: 12,
-                right: 16,
-                child: Text(
-                  package.priceFormatted,
-                  style: AppTypography.sfPro(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.5,
-                    color: PackagesViewContent._champagne,
+              if (package.priceFormatted.isNotEmpty)
+                Positioned(
+                  bottom: 12,
+                  right: 16,
+                  child: Text(
+                    package.priceFormatted,
+                    style: AppTypography.sfPro(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
+                      color: PackagesViewContent._champagne,
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                bottom: 14,
-                left: 16,
-                child: Row(
-                  children: [
-                    const Icon(CupertinoIcons.person_2,
-                        color: PackagesViewContent._ivoryText, size: 15),
-                    const SizedBox(width: 6),
-                    Text(
-                      package.guestCount,
-                      style: AppTypography.sfPro(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                        color: PackagesViewContent._ivoryText,
+              if (package.guestCount.isNotEmpty)
+                Positioned(
+                  bottom: 14,
+                  left: 16,
+                  child: Row(
+                    children: [
+                      const Icon(CupertinoIcons.person_2,
+                          color: PackagesViewContent._ivoryText, size: 15),
+                      const SizedBox(width: 6),
+                      Text(
+                        package.guestCount,
+                        style: AppTypography.sfPro(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: PackagesViewContent._ivoryText,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
           Padding(
@@ -342,53 +359,59 @@ class _PackageCard extends StatelessWidget {
                     height: 1.45,
                   ),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  'INCLUDED',
-                  style: AppTypography.sfPro(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: PackagesViewContent._mutedText,
-                    letterSpacing: 1.3,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ...package.inclusions.map(
-                  (item) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 3),
-                          child: Icon(
-                            CupertinoIcons.checkmark_alt,
-                            size: 13,
-                            color: PackagesViewContent._champagne,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            item,
-                            style: AppTypography.sfPro(
-                              fontSize: 12.5,
-                              color: PackagesViewContent._ivoryText,
-                              height: 1.35,
-                            ),
-                          ),
-                        ),
-                      ],
+                if (package.inclusions.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    'INCLUDED',
+                    style: AppTypography.sfPro(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: PackagesViewContent._mutedText,
+                      letterSpacing: 1.3,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  ...package.inclusions.map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(top: 3),
+                            child: Icon(
+                              CupertinoIcons.checkmark_alt,
+                              size: 13,
+                              color: PackagesViewContent._champagne,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              item,
+                              style: AppTypography.sfPro(
+                                fontSize: 12.5,
+                                color: PackagesViewContent._ivoryText,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 18),
                 AppleTouchFeedback(
                   onTap: () => showContactUsModal(
                     context,
                     initialVenue: branch,
-                    initialPackage: package.title,
-                    initialEnquiryType: 'VIP Lounge Package',
+                    initialPackage: (isOffer &&
+                            (package.enquiryMessage ?? '').isNotEmpty)
+                        ? '${package.title} — ${package.enquiryMessage}'
+                        : package.title,
+                    initialEnquiryType:
+                        isOffer ? 'VIP Offer' : 'VIP Lounge Package',
                   ),
                   child: Container(
                     width: double.infinity,
@@ -404,7 +427,7 @@ class _PackageCard extends StatelessWidget {
                     ),
                     child: Center(
                       child: Text(
-                        'Enquire Package',
+                        isOffer ? 'Enquire Offer' : 'Enquire Package',
                         style: AppTypography.sfPro(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,

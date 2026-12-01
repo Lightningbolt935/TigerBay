@@ -29,8 +29,71 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
   static const Color _mutedText = Color(0xFF8E8E93);
   static const Color _champagne = Color(0xFFD4AF37);
 
-  int _selectedSegment = 0; // 0 = What's On, 1 = VIP Packages
+  int _selectedSegment = 0; // 0 = What's On, 1 = VIP Packages, 2 = Offers
   String _selectedCategory = 'All';
+
+  String get _headerTitle {
+    switch (_selectedSegment) {
+      case 1:
+        return 'VIP Packages';
+      case 2:
+        return 'Offers';
+      default:
+        return "What's On";
+    }
+  }
+
+  String get _headerSubtitle {
+    switch (_selectedSegment) {
+      case 1:
+        return 'PRIVATE CELEBRATIONS';
+      case 2:
+        return 'EXCLUSIVE MEMBER OFFERS';
+      default:
+        return 'TIGERBAY CURATED EVENTS';
+    }
+  }
+
+  Widget _buildSegmentPill(int index, String label) {
+    final isSelected = _selectedSegment == index;
+    return Expanded(
+      child: AppleTouchFeedback(
+        onTap: () {
+          if (!isSelected) {
+            HapticFeedback.selectionClick();
+            setState(() => _selectedSegment = index);
+          }
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            gradient: isSelected
+                ? const LinearGradient(
+                    colors: [
+                      Color(0xFFE5C068),
+                      Color(0xFFB38927),
+                    ],
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(100),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: AppTypography.sfPro(
+              fontSize: 12.5,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              letterSpacing: -0.2,
+              color: isSelected ? const Color(0xFF050507) : _mutedText,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +152,7 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _selectedSegment == 0 ? "What's On" : 'VIP Packages',
+              _headerTitle,
               style: AppTypography.sfPro(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -98,7 +161,7 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
               ),
             ),
             Text(
-              'TIGERBAY CURATED EVENTS',
+              _headerSubtitle,
               style: AppTypography.sfPro(
                 fontSize: 9.5,
                 fontWeight: FontWeight.w600,
@@ -157,84 +220,9 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
               ),
               child: Row(
                 children: [
-                  Expanded(
-                    child: AppleTouchFeedback(
-                      onTap: () {
-                        if (_selectedSegment != 0) {
-                          HapticFeedback.selectionClick();
-                          setState(() => _selectedSegment = 0);
-                        }
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        decoration: BoxDecoration(
-                          gradient: _selectedSegment == 0
-                              ? const LinearGradient(
-                                  colors: [
-                                    Color(0xFFE5C068),
-                                    Color(0xFFB38927),
-                                  ],
-                                )
-                              : null,
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          "What's On",
-                          style: AppTypography.sfPro(
-                            fontSize: 13,
-                            fontWeight: _selectedSegment == 0
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            letterSpacing: -0.2,
-                            color: _selectedSegment == 0
-                                ? const Color(0xFF050507)
-                                : _mutedText,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: AppleTouchFeedback(
-                      onTap: () {
-                        if (_selectedSegment != 1) {
-                          HapticFeedback.selectionClick();
-                          setState(() => _selectedSegment = 1);
-                        }
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        decoration: BoxDecoration(
-                          gradient: _selectedSegment == 1
-                              ? const LinearGradient(
-                                  colors: [
-                                    Color(0xFFE5C068),
-                                    Color(0xFFB38927),
-                                  ],
-                                )
-                              : null,
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          'VIP Packages',
-                          style: AppTypography.sfPro(
-                            fontSize: 13,
-                            fontWeight: _selectedSegment == 1
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            letterSpacing: -0.2,
-                            color: _selectedSegment == 1
-                                ? const Color(0xFF050507)
-                                : _mutedText,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  _buildSegmentPill(0, "What's On"),
+                  _buildSegmentPill(1, 'VIP Packages'),
+                  _buildSegmentPill(2, 'Offers'),
                 ],
               ),
             ),
@@ -242,6 +230,8 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
 
           if (_selectedSegment == 1)
             const Expanded(child: PackagesViewContent())
+          else if (_selectedSegment == 2)
+            const Expanded(child: PackagesViewContent(isOffers: true))
           else ...[
             // ── Venue Indicator & Category Filter Pills ───────────────────
             if (selectedBranch != null || categoryList.length > 1)

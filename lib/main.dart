@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
@@ -5,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:tigerbay_app/core/config/env_config.dart';
 import 'package:tigerbay_app/core/config/stripe_config.dart';
 import 'package:tigerbay_app/core/services/content_cache_service.dart';
+import 'package:tigerbay_app/services/push_notification_service.dart';
 import 'firebase_options.dart';
 import 'app.dart';
 
@@ -113,6 +116,9 @@ Future<void> main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    if (!kIsWeb) {
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    }
   } catch (e) {
     debugPrint('[TigerBay] Firebase initialization failed: $e');
   }
@@ -122,6 +128,9 @@ Future<void> main() async {
     url: EnvConfig.supabaseUrl,
     publishableKey: EnvConfig.supabaseAnonKey,
   );
+
+  // ── Init Push Notifications (non-blocking) ───────────────────────────────
+  unawaited(PushNotificationService.instance.initialize());
 
   // ── Init Stripe ──────────────────────────────────────────────────────────
   try {

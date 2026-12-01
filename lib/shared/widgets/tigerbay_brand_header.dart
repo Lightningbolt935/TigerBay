@@ -78,14 +78,13 @@ class TigerBayBrandHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'TigerBay',
-                style: AppTypography.sfPro(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFFE2231A),
-                  letterSpacing: -0.6,
-                  height: 1.15,
+              Semantics(
+                label: 'TigerBay',
+                child: Image.asset(
+                  'assets/images/tigerbay_wordmark.png',
+                  height: 24,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.centerLeft,
                 ),
               ),
               Text(

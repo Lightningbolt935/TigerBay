@@ -253,19 +253,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     opacity: _textFadeAnimation,
                     child: Column(
                       children: [
-                        Text(
-                          'TigerBay',
-                          style: GoogleFonts.cinzel(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 4.5,
-                            color: AppColors.brandRed,
-                            shadows: [
-                              Shadow(
-                                color: AppColors.brandRed.withValues(alpha: 0.5),
-                                blurRadius: 18,
-                              ),
-                            ],
+                        Semantics(
+                          label: 'TigerBay',
+                          child: Image.asset(
+                            'assets/images/tigerbay_wordmark.png',
+                            height: 54,
+                            fit: BoxFit.contain,
                           ),
                         ),
                         const SizedBox(height: 6),

@@ -77,12 +77,16 @@ class NotificationsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notificationsAsync = ref.watch(notificationsProvider);
     final unreadCount = ref.watch(unreadNotificationCountProvider);
+    final hasAnyNotifications = notificationsAsync.maybeWhen(
+      data: (list) => list.isNotEmpty,
+      orElse: () => false,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.brandBlack,
       body: Column(
         children: [
-          // ── Brand Header with "Mark all read" action ──────────────────
+          // ── Brand Header with "Mark all read" & "Clear all" actions ───
           TigerBayBrandHeader(
             showBackButton: true,
             actions: [
@@ -111,6 +115,32 @@ class NotificationsScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+              if (hasAnyNotifications) ...[
+                if (unreadCount > 0) const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => _confirmClearAll(context, ref),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.redAccent.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      'Clear all',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.redAccent,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
 
@@ -290,24 +320,128 @@ class NotificationsScreen extends ConsumerWidget {
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final notification = notifications[index];
-                    return _NotificationTile(
-                      notification: notification,
-                      onTap: () {
-                        // Optimistic mark-as-read (instant UI feedback)
-                        if (!notification.isRead) {
-                          ref
-                              .read(notificationsProvider.notifier)
-                              .markAsRead(notification.id);
-                        }
-                        // Show full notification detail in bottom sheet
-                        if (context.mounted) {
-                          _showNotificationDetail(context, notification);
-                        }
-                      },
+                    return Dismissible(
+                      key: ValueKey('notif_${notification.id}'),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 20),
+                        decoration: BoxDecoration(
+                          color: Colors.redAccent.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.redAccent.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: Colors.redAccent,
+                        ),
+                      ),
+                      onDismissed: (_) =>
+                          _deleteSingleNotification(context, ref, notification.id),
+                      child: _NotificationTile(
+                        notification: notification,
+                        onDelete: () => _deleteSingleNotification(
+                            context, ref, notification.id),
+                        onTap: () {
+                          // Optimistic mark-as-read (instant UI feedback)
+                          if (!notification.isRead) {
+                            ref
+                                .read(notificationsProvider.notifier)
+                                .markAsRead(notification.id);
+                          }
+                          // Show full notification detail in bottom sheet
+                          if (context.mounted) {
+                            _showNotificationDetail(context, notification);
+                          }
+                        },
+                      ),
                     );
                   },
                 );
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Delete Helpers ──────────────────────────────────────────────────────
+
+  Future<void> _deleteSingleNotification(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+  ) async {
+    try {
+      await ref.read(notificationsProvider.notifier).deleteNotification(id);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not delete notification. Please try again.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
+  }
+
+  void _confirmClearAll(BuildContext context, WidgetRef ref) {
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(
+          'Clear all notifications?',
+          style: GoogleFonts.poppins(
+            color: AppColors.textPrimary,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Text(
+          'This will remove all notifications from your inbox.',
+          style: GoogleFonts.poppins(
+            color: AppColors.textSecondary,
+            fontSize: 13,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            child: Text(
+              'Cancel',
+              style: GoogleFonts.poppins(color: AppColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.of(dialogCtx).pop();
+              try {
+                await ref
+                    .read(notificationsProvider.notifier)
+                    .clearAllNotifications();
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                          'Could not clear notifications. Please try again.'),
+                      backgroundColor: Colors.redAccent,
+                    ),
+                  );
+                }
+              }
+            },
+            child: Text(
+              'Clear all',
+              style: GoogleFonts.poppins(
+                color: Colors.redAccent,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -491,10 +625,12 @@ class _RealtimeIndicatorState extends State<_RealtimeIndicator>
 class _NotificationTile extends StatelessWidget {
   final NotificationItem notification;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   const _NotificationTile({
     required this.notification,
     required this.onTap,
+    required this.onDelete,
   });
 
   @override
@@ -598,17 +734,35 @@ class _NotificationTile extends StatelessWidget {
               ),
             ),
 
-            // ── Unread indicator dot ───────────────────────────────────
-            if (!notification.isRead)
-              Container(
-                width: 8,
-                height: 8,
-                margin: const EdgeInsets.only(top: 6, left: 8),
-                decoration: BoxDecoration(
-                  color: style.color,
-                  shape: BoxShape.circle,
+            // ── Unread dot & delete action ───────────────────────────────
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (!notification.isRead)
+                  Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(top: 4, bottom: 8, right: 4),
+                    decoration: BoxDecoration(
+                      color: style.color,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                GestureDetector(
+                  onTap: onDelete,
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8, top: 2, bottom: 2),
+                    child: Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: AppColors.textHint.withValues(alpha: 0.8),
+                    ),
+                  ),
                 ),
-              ),
+              ],
+            ),
           ],
         ),
       ),

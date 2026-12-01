@@ -16,6 +16,7 @@ import 'package:tigerbay_app/data/models/user_model.dart';
 import 'package:tigerbay_app/core/utils/device_binding.dart';
 import 'package:tigerbay_app/services/twilio_notification_service.dart';
 import 'package:tigerbay_app/services/firebase_phone_auth_service.dart';
+import 'package:tigerbay_app/services/push_notification_service.dart';
 import 'package:tigerbay_app/core/utils/error_sanitizer.dart';
 
 
@@ -906,6 +907,7 @@ class AuthRepository {
   // ── Sign Out ─────────────────────────────────────────────────────────────────
 
   Future<void> signOut() async {
+    await PushNotificationService.instance.removeCurrentToken();
     await ContentCacheService.clearUserSessionCache();
     try {
       await GoogleSignIn().signOut();

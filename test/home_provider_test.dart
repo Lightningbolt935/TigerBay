@@ -93,7 +93,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('TigerBay'), findsOneWidget);
+    expect(find.bySemanticsLabel('TigerBay'), findsOneWidget);
     expect(find.text('Reserve a Table'), findsOneWidget);
     expect(find.textContaining('GOLD'), findsOneWidget);
     expect(find.textContaining('420 Stripes'), findsOneWidget);

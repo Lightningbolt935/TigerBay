@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 // ── 1. App Routes & Constants ────────────────────────────────────────────────
 import 'package:tigerbay_app/core/constants/app_routes.dart';
+import 'package:tigerbay_app/services/push_notification_service.dart';
 
 // ── 2. Providers & State Classes ─────────────────────────────────────────────
 import 'package:tigerbay_app/features/auth/providers/auth_provider.dart';
@@ -150,7 +151,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   ref.onDispose(() => refreshNotifier.dispose());
 
-  return GoRouter(
+  final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.splash,
     refreshListenable: refreshNotifier,
@@ -551,6 +552,14 @@ final routerProvider = Provider<GoRouter>((ref) {
 
     ],
   );
+
+  PushNotificationService.instance.setNavigationHandler((route) {
+    if (ref.read(authStatusProvider) == AuthStatus.authenticated) {
+      router.push(route);
+    }
+  });
+
+  return router;
 });
 
 /// ═══════════════════════════════════════════════════════════════════════════

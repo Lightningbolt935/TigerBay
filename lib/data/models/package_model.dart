@@ -12,6 +12,7 @@ class PackageModel {
   final String? badge;
   final String guestCount;
   final List<String> inclusions;
+  final String? enquiryMessage;
   final int? branchId;
   final bool isActive;
   final int displayOrder;
@@ -27,6 +28,7 @@ class PackageModel {
     this.badge,
     required this.guestCount,
     required this.inclusions,
+    this.enquiryMessage,
     this.branchId,
     this.isActive = true,
     this.displayOrder = 0,
@@ -77,8 +79,9 @@ class PackageModel {
           (p > 0 ? '£${p.toStringAsFixed(2)}' : 'Enquire for Price'),
       imageUrl: validImg,
       badge: json['badge'] as String?,
-      guestCount: (json['guest_count'] as String?) ?? '4–8 Guests',
+      guestCount: (json['guest_count'] as String?)?.trim() ?? '',
       inclusions: parseList(json['items'] ?? json['inclusions'] ?? json['features']),
+      enquiryMessage: (json['enquiry_message'] as String?)?.trim(),
       branchId: json['branch_id'] is int
           ? json['branch_id']
           : int.tryParse(json['branch_id']?.toString() ?? ''),
@@ -110,7 +113,7 @@ class PackageModel {
       const PackageModel(
         id: 'default-pkg-01',
         title: 'Celebration & Birthday Package',
-        subtitle: 'For Groups of 4-8 Guests',
+        subtitle: 'VIP Lounge Hospitality',
         description:
             'Celebrate your special occasion in style with dedicated lounge service and champagne.',
         price: 150.0,
@@ -118,7 +121,7 @@ class PackageModel {
         imageUrl:
             'https://images.unsplash.com/photo-1544025162-d76694265947?w=1200&q=80',
         badge: 'MOST POPULAR',
-        guestCount: '4–8 Guests',
+        guestCount: '',
         inclusions: [
           '2x Signature Shishas of your choice',
           '2x Grande Shared Food Platters',

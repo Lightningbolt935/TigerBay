@@ -92,17 +92,14 @@ class HomeScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            'TigerBay',
-                            style: AppTypography.sfPro(
-                              fontSize: 23,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.6,
-                              color: const Color(0xFFE2231A),
-                              height: 1.08,
+                          Semantics(
+                            label: 'TigerBay',
+                            child: Image.asset(
+                              'assets/images/tigerbay_wordmark.png',
+                              height: 28,
+                              fit: BoxFit.contain,
+                              alignment: Alignment.centerLeft,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 3),
                           AppleTouchFeedback(
