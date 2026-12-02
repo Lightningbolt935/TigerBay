@@ -9,14 +9,13 @@ import 'package:tigerbay_app/features/auth/providers/profile_state_provider.dart
 import 'package:tigerbay_app/features/home/providers/home_provider.dart';
 import 'package:tigerbay_app/features/home/widgets/venue_dashboard_card.dart';
 
-const String _kConciergeEmail = 'bookings@tigerbayshisha.co.uk';
-
 /// Opens the Contact Us & Direct Enquiry Modal from anywhere in the app
 Future<void> showContactUsModal(
   BuildContext context, {
   Branch? initialVenue,
   String? initialPackage,
   String? initialEnquiryType,
+  String? initialMessage,
 }) {
   return showModalBottomSheet(
     context: context,
@@ -37,6 +36,7 @@ Future<void> showContactUsModal(
           initialVenue: initialVenue,
           initialPackage: initialPackage,
           initialEnquiryType: initialEnquiryType,
+          initialMessage: initialMessage,
           isModal: true,
         ),
       ),
@@ -48,11 +48,13 @@ Future<void> showContactUsModal(
 class ContactUsScreen extends StatelessWidget {
   final Branch? initialVenue;
   final String? initialPackage;
+  final String? initialMessage;
 
   const ContactUsScreen({
     super.key,
     this.initialVenue,
     this.initialPackage,
+    this.initialMessage,
   });
 
   @override
@@ -80,6 +82,7 @@ class ContactUsScreen extends StatelessWidget {
       body: ContactUsForm(
         initialVenue: initialVenue,
         initialPackage: initialPackage,
+        initialMessage: initialMessage,
         isModal: false,
       ),
     );
@@ -90,6 +93,7 @@ class ContactUsForm extends ConsumerStatefulWidget {
   final Branch? initialVenue;
   final String? initialPackage;
   final String? initialEnquiryType;
+  final String? initialMessage;
   final bool isModal;
 
   const ContactUsForm({
@@ -97,6 +101,7 @@ class ContactUsForm extends ConsumerStatefulWidget {
     this.initialVenue,
     this.initialPackage,
     this.initialEnquiryType,
+    this.initialMessage,
     required this.isModal,
   });
 
@@ -119,9 +124,12 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
   DateTime? _selectedDate;
   bool _isSubmitting = false;
 
+  String get _activeConciergeEmail => _selectedBranch?.supportEmail ?? '';
+
   final List<String> _enquiryTypes = [
     'Table Reservation',
     'VIP Lounge Package',
+    'Special Offer Enquiry',
     'Birthday & Celebration',
     'Private Venue Hire',
     'Corporate Booking',
@@ -143,11 +151,14 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
     if (widget.initialPackage != null) {
       _selectedEnquiryType = 'VIP Lounge Package';
       _messageController = TextEditingController(
-        text: 'Inquiry for package: "${widget.initialPackage}". Please advise availability and booth options.',
+        text: widget.initialMessage ??
+            'Inquiry for package: "${widget.initialPackage}". Please advise availability and booth options.',
       );
     } else {
       _selectedEnquiryType = widget.initialEnquiryType ?? 'Table Reservation';
-      _messageController = TextEditingController();
+      _messageController = TextEditingController(
+        text: widget.initialMessage ?? '',
+      );
     }
 
     _selectedBranch = widget.initialVenue ?? ref.read(selectedBranchProvider);
@@ -200,7 +211,8 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
 
     setState(() => _isSubmitting = true);
 
-    final venueName = _selectedBranch?.title ?? 'Tiger Bay General';
+    final venueName = _selectedBranch?.title ?? '';
+    final recipientEmail = _activeConciergeEmail;
     final name = _nameController.text.trim();
     final email = _emailController.text.trim();
     final phone = _phoneController.text.trim();
@@ -221,40 +233,40 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
         'customer_phone': phone.isNotEmpty ? phone : null,
         'subject': _selectedEnquiryType,
         'message': fullMessage.toString(),
-        'recipient_email': _kConciergeEmail,
+        if (recipientEmail.isNotEmpty) 'recipient_email': recipientEmail,
         'status': 'pending',
       });
-    } catch (_) {
-      // Continue with email dispatch
-    }
-
-    // 2. Prepare mailto URI to bookings@tigerbayshisha.co.uk
-    final subject = Uri.encodeComponent(
-      'Tiger Bay Enquiry: $_selectedEnquiryType — $venueName ($name)',
-    );
-    final body = Uri.encodeComponent(
-      'New Customer Enquiry Submitted via Tiger Bay International App:\n\n'
-      '--------------------------------------------------\n'
-      '• Venue Branch: $venueName\n'
-      '• Enquiry Type: $_selectedEnquiryType\n'
-      '• Customer Name: $name\n'
-      '• Email Address: $email\n'
-      '• Phone Number: $phone\n'
-      '• Target Date: ${dateStr.isNotEmpty ? dateStr : "To be confirmed"}\n'
-      '• Number of Guests: $guests\n'
-      '--------------------------------------------------\n\n'
-      'Customer Message / Special Requirements:\n'
-      '$message\n\n'
-      'Sent from Tiger Bay International Mobile App.',
-    );
-
-    final mailtoUri = Uri.parse('mailto:$_kConciergeEmail?subject=$subject&body=$body');
-
-    try {
-      if (await canLaunchUrl(mailtoUri)) {
-        await launchUrl(mailtoUri);
-      }
     } catch (_) {}
+
+    // 2. Open mailto URI if the branch has an email configured in backend
+    if (recipientEmail.isNotEmpty) {
+      final subject = Uri.encodeComponent(
+        'Enquiry: $_selectedEnquiryType — $venueName ($name)',
+      );
+      final body = Uri.encodeComponent(
+        'New Customer Enquiry:\n\n'
+        '--------------------------------------------------\n'
+        '• Venue Branch: $venueName\n'
+        '• Enquiry Type: $_selectedEnquiryType\n'
+        '• Customer Name: $name\n'
+        '• Email Address: $email\n'
+        '• Phone Number: $phone\n'
+        '• Target Date: ${dateStr.isNotEmpty ? dateStr : "To be confirmed"}\n'
+        '• Number of Guests: $guests\n'
+        '--------------------------------------------------\n\n'
+        'Customer Message / Special Requirements:\n'
+        '$message\n',
+      );
+
+      final mailtoUri =
+          Uri.parse('mailto:$recipientEmail?subject=$subject&body=$body');
+
+      try {
+        if (await canLaunchUrl(mailtoUri)) {
+          await launchUrl(mailtoUri);
+        }
+      } catch (_) {}
+    }
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
@@ -296,36 +308,41 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Your enquiry has been dispatched directly to our reservations team at:',
+              recipientEmail.isNotEmpty
+                  ? 'Your enquiry has been dispatched directly to our reservations team at:'
+                  : 'Your enquiry has been submitted to our reservations team.',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 color: AppColors.textSecondary,
               ),
             ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.gold.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: AppColors.gold.withValues(alpha: 0.4),
-                  width: 0.8,
+            if (recipientEmail.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.gold.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.gold.withValues(alpha: 0.4),
+                    width: 0.8,
+                  ),
+                ),
+                child: SelectableText(
+                  recipientEmail,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.gold,
+                  ),
                 ),
               ),
-              child: SelectableText(
-                _kConciergeEmail,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.gold,
-                ),
-              ),
-            ),
+            ],
             const SizedBox(height: 12),
             Text(
-              'A VIP booking coordinator for $venueName will contact you shortly to confirm your reservation and arrange booth details.',
+              'A VIP booking coordinator${venueName.isNotEmpty ? ' for $venueName' : ''} will contact you shortly to confirm your reservation and arrange booth details.',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 12,
@@ -336,34 +353,36 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
           ],
         ),
         actions: [
-          // WhatsApp Follow-up Button
-          SizedBox(
-            width: double.infinity,
-            height: 42,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF25D366),
-                side: const BorderSide(color: Color(0xFF25D366), width: 1.0),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+          if (_selectedBranch != null &&
+              _selectedBranch!.whatsappNumber.isNotEmpty) ...[
+            SizedBox(
+              width: double.infinity,
+              height: 42,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF25D366),
+                  side:
+                      const BorderSide(color: Color(0xFF25D366), width: 1.0),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
-              ),
-              icon: const Icon(Icons.chat_bubble_rounded, size: 16),
-              label: Text(
-                'CHAT ON WHATSAPP (+44 7598 819733)',
-                style: GoogleFonts.poppins(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.5,
+                icon: const Icon(Icons.chat_bubble_rounded, size: 16),
+                label: Text(
+                  'CHAT ON WHATSAPP',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
                 ),
+                onPressed: () {
+                  launchVenueWhatsApp(context, _selectedBranch!);
+                },
               ),
-              onPressed: () {
-                final targetVenue = _selectedBranch ?? Branch.kingsbury;
-                launchVenueWhatsApp(context, targetVenue);
-              },
             ),
-          ),
-          const SizedBox(height: 8),
+            const SizedBox(height: 8),
+          ],
           SizedBox(
             width: double.infinity,
             height: 44,
@@ -401,16 +420,22 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
   @override
   Widget build(BuildContext context) {
     final branchesAsync = ref.watch(branchesProvider);
-    final branches = branchesAsync.valueOrNull ?? Branch.defaultBranches;
+    final branches = branchesAsync.valueOrNull ?? const <Branch>[];
 
     if (_selectedBranch == null && branches.isNotEmpty) {
       _selectedBranch = branches.first;
+    } else if (_selectedBranch != null && branches.isNotEmpty) {
+      for (final b in branches) {
+        if (b.id == _selectedBranch!.id) {
+          _selectedBranch = b;
+          break;
+        }
+      }
     }
 
     return Column(
       children: [
         if (widget.isModal) ...[
-          // Drag handle
           Center(
             child: Container(
               margin: const EdgeInsets.only(top: 12, bottom: 8),
@@ -468,149 +493,151 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Destination Banner
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppColors.gold.withValues(alpha: 0.3),
-                        width: 0.8,
+                  if (_activeConciergeEmail.isNotEmpty) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceLight,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppColors.gold.withValues(alpha: 0.3),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: AppColors.gold.withValues(alpha: 0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.mail_outline_rounded,
+                              color: AppColors.gold,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Direct Concierge Dispatch',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                Text(
+                                  'All submissions send directly to $_activeConciergeEmail',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: AppColors.gold.withValues(alpha: 0.15),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.mail_outline_rounded,
-                            color: AppColors.gold,
-                            size: 20,
-                          ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (_selectedBranch != null &&
+                      _selectedBranch!.whatsappNumber.isNotEmpty) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color:
+                            const Color(0xFF25D366).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: const Color(0xFF25D366)
+                              .withValues(alpha: 0.4),
+                          width: 0.8,
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Direct Concierge Dispatch',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              Text(
-                                'All submissions send directly to $_kConciergeEmail',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF25D366),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.chat_bubble_rounded,
+                              color: Colors.white,
+                              size: 18,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Instant WhatsApp Chat Banner
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF25D366).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: const Color(0xFF25D366).withValues(alpha: 0.4),
-                        width: 0.8,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Instant WhatsApp Support',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                Text(
+                                  'Direct enquiry via WhatsApp concierge',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF25D366),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            onPressed: () {
+                              launchVenueWhatsApp(context, _selectedBranch!);
+                            },
+                            child: Text(
+                              'CHAT NOW',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF25D366),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.chat_bubble_rounded,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Instant WhatsApp Support',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              Text(
-                                'Direct enquiry via WhatsApp concierge',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF25D366),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          onPressed: () {
-                            final targetVenue = _selectedBranch ??
-                                (branches.isNotEmpty ? branches.first : Branch.kingsbury);
-                            launchVenueWhatsApp(context, targetVenue);
-                          },
-                          child: Text(
-                            'CHAT NOW',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  // 1. Venue Selection
+                    const SizedBox(height: 18),
+                  ],
                   _buildSectionLabel('SELECT VENUE BRANCH'),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.glassBorder, width: 0.8),
+                      border:
+                          Border.all(color: AppColors.glassBorder, width: 0.8),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<Branch>(
@@ -626,7 +653,7 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
                                     color: AppColors.gold, size: 18),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'Tiger Bay ${b.title}',
+                                  b.title,
                                   style: GoogleFonts.poppins(
                                     color: Colors.white,
                                     fontSize: 14,
@@ -642,15 +669,14 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
                     ),
                   ),
                   const SizedBox(height: 16),
-
-                  // 2. Enquiry Type
                   _buildSectionLabel('ENQUIRY TYPE'),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.glassBorder, width: 0.8),
+                      border:
+                          Border.all(color: AppColors.glassBorder, width: 0.8),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
@@ -671,14 +697,14 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
                           );
                         }).toList(),
                         onChanged: (t) {
-                          if (t != null) setState(() => _selectedEnquiryType = t);
+                          if (t != null) {
+                            setState(() => _selectedEnquiryType = t);
+                          }
                         },
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
-
-                  // 3. Name & Phone Row
                   Row(
                     children: [
                       Expanded(
@@ -690,8 +716,9 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
                               controller: _nameController,
                               hint: 'e.g. James Smith',
                               prefixIcon: Icons.person_outline_rounded,
-                              validator: (v) =>
-                                  v == null || v.trim().isEmpty ? 'Required' : null,
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'Required'
+                                  : null,
                             ),
                           ],
                         ),
@@ -707,8 +734,9 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
                               hint: '+44 7...',
                               keyboardType: TextInputType.phone,
                               prefixIcon: Icons.phone_outlined,
-                              validator: (v) =>
-                                  v == null || v.trim().isEmpty ? 'Required' : null,
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'Required'
+                                  : null,
                             ),
                           ],
                         ),
@@ -716,8 +744,6 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
                     ],
                   ),
                   const SizedBox(height: 16),
-
-                  // 4. Email Address
                   _buildSectionLabel('EMAIL ADDRESS'),
                   _buildTextField(
                     controller: _emailController,
@@ -733,8 +759,6 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
                     },
                   ),
                   const SizedBox(height: 16),
-
-                  // 5. Target Date & Guests Row
                   Row(
                     children: [
                       Expanded(
@@ -766,8 +790,9 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
                               hint: '4',
                               keyboardType: TextInputType.number,
                               prefixIcon: Icons.group_outlined,
-                              validator: (v) =>
-                                  v == null || v.trim().isEmpty ? 'Required' : null,
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'Required'
+                                  : null,
                             ),
                           ],
                         ),
@@ -775,17 +800,14 @@ class _ContactUsFormState extends ConsumerState<ContactUsForm> {
                     ],
                   ),
                   const SizedBox(height: 16),
-
-                  // 6. Message / Special Requests
                   _buildSectionLabel('MESSAGE & SPECIAL REQUESTS'),
                   _buildTextField(
                     controller: _messageController,
-                    hint: 'Tell us about your occasion, preferred seating (booth/outdoor heated terrace), or shisha requirements...',
+                    hint:
+                        'Tell us about your occasion, preferred seating (booth/outdoor heated terrace), or shisha requirements...',
                     maxLines: 4,
                   ),
                   const SizedBox(height: 24),
-
-                  // Submit Button (Brushed Gold Pill)
                   SizedBox(
                     width: double.infinity,
                     height: 52,
