@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:video_player/video_player.dart';
 import 'package:tigerbay_app/core/constants/app_colors.dart';
 import 'package:tigerbay_app/core/constants/app_routes.dart';
 import 'package:tigerbay_app/core/services/content_cache_service.dart';
@@ -929,8 +930,10 @@ class _CuratedGallerySection extends ConsumerWidget {
           (item) => _GalleryCardData(
             title: item.title,
             subtitle: item.subtitle,
-            badge: item.category,
+            badge:
+                item.category.toUpperCase() == 'AMBIANCE' ? '' : item.category,
             imageUrl: item.imageUrl,
+            videoUrl: item.videoUrl,
           ),
         )
         .toList();
@@ -1018,26 +1021,96 @@ class _GalleryCardData {
   final String subtitle;
   final String badge;
   final String imageUrl;
+  final String videoUrl;
 
   const _GalleryCardData({
     required this.title,
     required this.subtitle,
     required this.badge,
     required this.imageUrl,
+    this.videoUrl = '',
   });
+
+  bool get hasVideo => videoUrl.trim().isNotEmpty;
 }
 
-class _GalleryPhotoCard extends StatelessWidget {
+class _GalleryPhotoCard extends StatefulWidget {
   final _GalleryCardData card;
 
   const _GalleryPhotoCard({required this.card});
 
   @override
+  State<_GalleryPhotoCard> createState() => _GalleryPhotoCardState();
+}
+
+class _GalleryPhotoCardState extends State<_GalleryPhotoCard> {
+  VideoPlayerController? _videoController;
+  bool _isVideoReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initVideoIfNeeded();
+  }
+
+  @override
+  void didUpdateWidget(covariant _GalleryPhotoCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.card.videoUrl != widget.card.videoUrl) {
+      _disposeVideo();
+      _initVideoIfNeeded();
+    }
+  }
+
+  Future<void> _initVideoIfNeeded() async {
+    if (!widget.card.hasVideo) return;
+    final uri = Uri.tryParse(widget.card.videoUrl.trim());
+    if (uri == null) return;
+
+    final controller = VideoPlayerController.networkUrl(uri);
+    _videoController = controller;
+    try {
+      await controller.initialize();
+      await controller.setLooping(true);
+      await controller.setVolume(0.0);
+      await controller.play();
+      if (mounted && _videoController == controller) {
+        setState(() => _isVideoReady = true);
+      }
+    } catch (_) {
+      // Fall back to imageUrl if video fails to load
+    }
+  }
+
+  void _disposeVideo() {
+    _videoController?.dispose();
+    _videoController = null;
+    _isVideoReady = false;
+  }
+
+  @override
+  void dispose() {
+    _disposeVideo();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final controller = _videoController;
+    final double cardHeight = 268.0;
+    final double videoAspect =
+        (_isVideoReady && controller != null && controller.value.aspectRatio > 0)
+            ? controller.value.aspectRatio
+            : 0.0;
+    final double cardWidth =
+        videoAspect > 0 ? (cardHeight * videoAspect) : 215.0;
+
     return AppleTouchFeedback(
-      onTap: () => _showPhotoDetailModal(context, card),
-      child: Container(
-        width: 215,
+      onTap: () => _showPhotoDetailModal(context, widget.card),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        width: cardWidth,
+        height: cardHeight,
         decoration: BoxDecoration(
           color: HomeScreen._tonalSurface,
           borderRadius: BorderRadius.circular(22),
@@ -1045,26 +1118,51 @@ class _GalleryPhotoCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
-            Positioned.fill(
-              child: CachedNetworkImage(
-                imageUrl: card.imageUrl,
-                fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
-                memCacheWidth: 640,
-                fadeInDuration: const Duration(milliseconds: 180),
-                fadeOutDuration: const Duration(milliseconds: 120),
-                placeholder: (_, __) => Container(
-                  color: HomeScreen._tonalSurface,
+            if (_isVideoReady && controller != null)
+              Positioned.fill(
+                child: AspectRatio(
+                  aspectRatio: controller.value.aspectRatio,
+                  child: VideoPlayer(controller),
                 ),
-                errorWidget: (_, __, ___) => Container(
-                  color: HomeScreen._tonalSurface,
-                  child: const Icon(
-                    CupertinoIcons.photo,
-                    color: Colors.white24,
+              )
+            else if (widget.card.imageUrl.isNotEmpty)
+              Positioned.fill(
+                child: CachedNetworkImage(
+                  imageUrl: widget.card.imageUrl,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  memCacheWidth: 640,
+                  fadeInDuration: const Duration(milliseconds: 180),
+                  fadeOutDuration: const Duration(milliseconds: 120),
+                  placeholder: (_, __) => Container(
+                    color: HomeScreen._tonalSurface,
+                  ),
+                  errorWidget: (_, __, ___) => Container(
+                    color: HomeScreen._tonalSurface,
+                    child: const Icon(
+                      CupertinoIcons.photo,
+                      color: Colors.white24,
+                    ),
                   ),
                 ),
               ),
-            ),
+            if (widget.card.hasVideo)
+              Positioned(
+                top: 12,
+                right: 12,
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    CupertinoIcons.play_fill,
+                    color: HomeScreen._champagne,
+                    size: 12,
+                  ),
+                ),
+              ),
             Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -1088,9 +1186,9 @@ class _GalleryPhotoCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (card.badge.isNotEmpty) ...[
+                  if (widget.card.badge.isNotEmpty) ...[
                     Text(
-                      card.badge,
+                      widget.card.badge,
                       style: AppTypography.sfPro(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w600,
@@ -1101,7 +1199,7 @@ class _GalleryPhotoCard extends StatelessWidget {
                     const SizedBox(height: 4),
                   ],
                   Text(
-                    card.title,
+                    widget.card.title,
                     style: AppTypography.sfPro(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -1111,10 +1209,10 @@ class _GalleryPhotoCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if (card.subtitle.isNotEmpty) ...[
+                  if (widget.card.subtitle.isNotEmpty) ...[
                     const SizedBox(height: 3),
                     Text(
-                      card.subtitle,
+                      widget.card.subtitle,
                       style: AppTypography.sfPro(
                         fontSize: 11.5,
                         color: Colors.white.withValues(alpha: 0.68),
@@ -1142,7 +1240,60 @@ void _showPhotoDetailModal(BuildContext context, _GalleryCardData card) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
-    builder: (ctx) => SafeArea(
+    builder: (ctx) => _GalleryDetailModalBody(card: card),
+  );
+}
+
+class _GalleryDetailModalBody extends StatefulWidget {
+  final _GalleryCardData card;
+
+  const _GalleryDetailModalBody({required this.card});
+
+  @override
+  State<_GalleryDetailModalBody> createState() =>
+      _GalleryDetailModalBodyState();
+}
+
+class _GalleryDetailModalBodyState extends State<_GalleryDetailModalBody> {
+  VideoPlayerController? _controller;
+  bool _isReady = false;
+  bool _isMuted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initModalVideo();
+  }
+
+  Future<void> _initModalVideo() async {
+    if (!widget.card.hasVideo) return;
+    final uri = Uri.tryParse(widget.card.videoUrl.trim());
+    if (uri == null) return;
+
+    final controller = VideoPlayerController.networkUrl(uri);
+    _controller = controller;
+    try {
+      await controller.initialize();
+      await controller.setLooping(true);
+      await controller.setVolume(1.0);
+      await controller.play();
+      if (mounted && _controller == controller) {
+        setState(() => _isReady = true);
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+
+    return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
         child: Column(
@@ -1163,37 +1314,84 @@ void _showPhotoDetailModal(BuildContext context, _GalleryCardData card) {
             Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(ctx).height * 0.56,
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.65,
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),
-                  child: CachedNetworkImage(
-                    imageUrl: card.imageUrl,
-                    fit: BoxFit.contain,
-                    memCacheWidth: 1080,
-                    fadeInDuration: const Duration(milliseconds: 180),
-                    placeholder: (_, __) => Container(
-                      height: 220,
-                      width: double.infinity,
-                      color: HomeScreen._tonalSurface,
-                    ),
-                    errorWidget: (_, __, ___) => Container(
-                      height: 220,
-                      width: double.infinity,
-                      color: HomeScreen._tonalSurface,
-                      child: const Icon(
-                        CupertinoIcons.photo,
-                        color: Colors.white24,
-                      ),
-                    ),
-                  ),
+                  child: (_isReady && controller != null)
+                      ? GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              if (controller.value.isPlaying) {
+                                controller.pause();
+                              } else {
+                                controller.play();
+                              }
+                            });
+                          },
+                          child: Stack(
+                            alignment: Alignment.bottomRight,
+                            children: [
+                              AspectRatio(
+                                aspectRatio: controller.value.aspectRatio,
+                                child: VideoPlayer(controller),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      _isMuted = !_isMuted;
+                                      controller.setVolume(_isMuted ? 0.0 : 1.0);
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.65),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      _isMuted
+                                          ? CupertinoIcons.volume_off
+                                          : CupertinoIcons.volume_up,
+                                      color: HomeScreen._champagne,
+                                      size: 16,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : CachedNetworkImage(
+                          imageUrl: widget.card.imageUrl,
+                          fit: BoxFit.contain,
+                          memCacheWidth: 1080,
+                          fadeInDuration: const Duration(milliseconds: 180),
+                          placeholder: (_, __) => Container(
+                            height: 220,
+                            width: double.infinity,
+                            color: HomeScreen._tonalSurface,
+                          ),
+                          errorWidget: (_, __, ___) => Container(
+                            height: 220,
+                            width: double.infinity,
+                            color: HomeScreen._tonalSurface,
+                            child: const Icon(
+                              CupertinoIcons.photo,
+                              color: Colors.white24,
+                            ),
+                          ),
+                        ),
                 ),
               ),
             ),
-            if (card.badge.isNotEmpty) ...[
+            if (widget.card.badge.isNotEmpty) ...[
               const SizedBox(height: 16),
               Text(
-                card.badge,
+                widget.card.badge,
                 style: AppTypography.sfPro(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w600,
@@ -1204,7 +1402,7 @@ void _showPhotoDetailModal(BuildContext context, _GalleryCardData card) {
             ],
             const SizedBox(height: 6),
             Text(
-              card.title,
+              widget.card.title,
               style: AppTypography.sfPro(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -1212,10 +1410,10 @@ void _showPhotoDetailModal(BuildContext context, _GalleryCardData card) {
                 color: HomeScreen._ivoryText,
               ),
             ),
-            if (card.subtitle.isNotEmpty) ...[
+            if (widget.card.subtitle.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
-                card.subtitle,
+                widget.card.subtitle,
                 style: AppTypography.sfPro(
                   fontSize: 14,
                   color: HomeScreen._mutedText,
@@ -1227,8 +1425,8 @@ void _showPhotoDetailModal(BuildContext context, _GalleryCardData card) {
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 // ── Apple-Style Venue Selector Bottom Sheet ───────────────────────────────────

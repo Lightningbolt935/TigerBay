@@ -11,6 +11,7 @@ class BranchGalleryItem {
   final String subtitle;
   final String category;
   final String imageUrl;
+  final String videoUrl;
   final int displayOrder;
   final bool isActive;
 
@@ -21,12 +22,21 @@ class BranchGalleryItem {
     required this.subtitle,
     required this.category,
     required this.imageUrl,
+    this.videoUrl = '',
     required this.displayOrder,
     this.isActive = true,
   });
 
+  bool get hasVideo => videoUrl.trim().isNotEmpty;
+
   factory BranchGalleryItem.fromJson(Map<String, dynamic> json) {
-    final rawCategory = json['category']?.toString().trim();
+    final rawCategory = (json['category'] ?? json['tag'])?.toString().trim();
+    final cleanCategory = (rawCategory != null &&
+            rawCategory.isNotEmpty &&
+            rawCategory.toUpperCase() != 'AMBIANCE')
+        ? rawCategory.toUpperCase()
+        : '';
+
     return BranchGalleryItem(
       id: json['id'] is int
           ? json['id'] as int
@@ -36,10 +46,9 @@ class BranchGalleryItem {
           : int.tryParse(json['branch_id']?.toString() ?? ''),
       title: (json['title'] as String?)?.trim() ?? '',
       subtitle: (json['subtitle'] as String?)?.trim() ?? '',
-      category: (rawCategory != null && rawCategory.isNotEmpty)
-          ? rawCategory.toUpperCase()
-          : 'AMBIANCE',
+      category: cleanCategory,
       imageUrl: (json['image_url'] as String?)?.trim() ?? '',
+      videoUrl: (json['video_url'] as String?)?.trim() ?? '',
       displayOrder: json['display_order'] is int
           ? json['display_order'] as int
           : int.tryParse(json['display_order']?.toString() ?? '1') ?? 1,
@@ -55,6 +64,7 @@ class BranchGalleryItem {
       'subtitle': subtitle,
       'category': category,
       'image_url': imageUrl,
+      'video_url': videoUrl,
       'display_order': displayOrder,
       'is_active': isActive,
     };
@@ -81,7 +91,7 @@ final branchGalleryProvider =
               .map((row) => BranchGalleryItem.fromJson(row))
               .where((item) =>
                   item.isActive &&
-                  item.imageUrl.isNotEmpty &&
+                  (item.imageUrl.isNotEmpty || item.hasVideo) &&
                   (item.branchId == null || item.branchId == branchId))
               .toList();
 

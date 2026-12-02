@@ -1,3 +1,4 @@
 {
-    "cmake.sourceDirectory": "C:/Users/ojass/OneDrive/Desktop/APP_FINAL/loyalty_app/windows"
+    "cmake.sourceDirectory": "C:/Users/ojass/OneDrive/Desktop/APP_FINAL/loyalty_app/windows",
+    "java.configuration.updateBuildConfiguration": "interactive"
 }
