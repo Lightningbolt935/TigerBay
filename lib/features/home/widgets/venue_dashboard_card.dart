@@ -562,8 +562,18 @@ Widget buildLiveStatusPill(Branch venue, {bool isCompact = false}) {
 
 // ── Global Helper: Launch Directions in Maps ──────────────────────────────────
 Future<void> launchVenueDirections(BuildContext context, Branch venue) async {
-  final lat = venue.effectiveLatitude;
-  final lng = venue.effectiveLongitude;
+  if (!venue.hasCoordinates) {
+    try {
+      await launchUrl(
+        Uri.parse(venue.googleMapsUrl),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {}
+    return;
+  }
+
+  final lat = venue.effectiveLatitude!;
+  final lng = venue.effectiveLongitude!;
   final title = Uri.encodeComponent('Tiger Bay ${venue.title}');
 
   final googleMapsUrl = Uri.parse(
@@ -597,6 +607,8 @@ Future<void> launchVenueDirections(BuildContext context, Branch venue) async {
 // ── Global Helper: Call Venue Directly ────────────────────────────────────────
 Future<void> launchVenueCall(BuildContext context, Branch venue) async {
   final cleanPhone = venue.cleanPhoneNumber;
+  if (cleanPhone.isEmpty) return;
+
   final telUri = Uri(scheme: 'tel', path: cleanPhone);
 
   try {
@@ -638,8 +650,12 @@ Future<void> launchVenueWhatsApp(
   String? customMessage,
 }) async {
   final cleanPhone = venue.whatsappNumber;
-  final venueTitle = venue.title.isNotEmpty ? venue.title : 'Kingsbury';
-  final defaultMsg = "Hi I'd like to make a Enquiry for Tigerbay $venueTitle";
+  if (cleanPhone.isEmpty) return;
+
+  final venueTitle = venue.title;
+  final defaultMsg = venueTitle.isNotEmpty
+      ? "Hi I'd like to make a Enquiry for Tigerbay $venueTitle"
+      : "Hi I'd like to make a Enquiry";
   final text = customMessage ?? defaultMsg;
   final encoded = Uri.encodeComponent(text);
 
@@ -674,7 +690,9 @@ Future<void> launchVenueWhatsApp(
 // ── Global Helper: Open Socials (Instagram) ──────────────────────────────────
 Future<void> launchVenueSocials(BuildContext context, Branch venue) async {
   final urlStr = venue.instagramUrl;
-  final uri = Uri.parse(urlStr);
+  if (urlStr == null || urlStr.trim().isEmpty) return;
+
+  final uri = Uri.parse(urlStr.trim());
   try {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -704,6 +722,8 @@ class _MailClientOption {
 
 Future<void> launchVenueEmail(BuildContext context, Branch venue) async {
   final email = venue.supportEmail.trim();
+  if (email.isEmpty) return;
+
   final venueTitle = venue.title.isNotEmpty ? venue.title : 'Concierge';
   final subject = Uri.encodeComponent('TigerBay $venueTitle Inquiry');
   final mailtoUri = Uri.parse('mailto:$email?subject=$subject');
@@ -931,6 +951,11 @@ Future<void> _copyEmailWithFeedback(BuildContext context, String email) async {
 
 // ── Global Helper: Customer Support Concierge Modal (Call + Msg) ──────────────
 void showCustomerSupportModal(BuildContext context, Branch venue) {
+  final hasWhatsApp = venue.whatsappNumber.isNotEmpty;
+  final hasPhone = venue.cleanPhoneNumber.isNotEmpty;
+  final hasInstagram = (venue.instagramUrl ?? '').trim().isNotEmpty;
+  final hasEmail = venue.supportEmail.isNotEmpty;
+
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: const Color(0xFF14161C),
@@ -998,78 +1023,81 @@ void showCustomerSupportModal(BuildContext context, Branch venue) {
             const SizedBox(height: 20),
 
             // 1. WhatsApp Chat Option
-            _SupportOptionTile(
-              icon: Icons.chat_rounded,
-              iconColor: const Color(0xFF25D366),
-              title: 'Chat on WhatsApp',
-              subtitle: 'Instant messaging with reception concierge',
-              onTap: () async {
-                Navigator.of(sheetCtx).pop();
-                await launchVenueWhatsApp(context, venue);
-              },
-            ),
-
-            const SizedBox(height: 10),
+            if (hasWhatsApp) ...[
+              _SupportOptionTile(
+                icon: Icons.chat_rounded,
+                iconColor: const Color(0xFF25D366),
+                title: 'Chat on WhatsApp',
+                subtitle: 'Instant messaging with reception concierge',
+                onTap: () async {
+                  Navigator.of(sheetCtx).pop();
+                  await launchVenueWhatsApp(context, venue);
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
 
             // 2. Direct Phone Call Option
-            _SupportOptionTile(
-              icon: Icons.phone_rounded,
-              iconColor: const Color(0xFF34C759),
-              title: 'Call Reception',
-              subtitle: venue.phoneFormatted,
-              onTap: () {
-                Navigator.of(sheetCtx).pop();
-                launchVenueCall(context, venue);
-              },
-            ),
+            if (hasPhone) ...[
+              _SupportOptionTile(
+                icon: Icons.phone_rounded,
+                iconColor: const Color(0xFF34C759),
+                title: 'Call Reception',
+                subtitle: venue.phoneFormatted,
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  launchVenueCall(context, venue);
+                },
+              ),
+              const SizedBox(height: 10),
 
-            const SizedBox(height: 10),
-
-            // 3. SMS Message Option
-            _SupportOptionTile(
-              icon: Icons.sms_rounded,
-              iconColor: AppColors.gold,
-              title: 'Send SMS Text',
-              subtitle: 'Direct mobile message service',
-              onTap: () async {
-                Navigator.of(sheetCtx).pop();
-                final smsUri = Uri(
-                  scheme: 'sms',
-                  path: venue.cleanPhoneNumber,
-                );
-                if (await canLaunchUrl(smsUri)) {
-                  await launchUrl(smsUri);
-                }
-              },
-            ),
-
-            const SizedBox(height: 10),
+              // 3. SMS Message Option
+              _SupportOptionTile(
+                icon: Icons.sms_rounded,
+                iconColor: AppColors.gold,
+                title: 'Send SMS Text',
+                subtitle: 'Direct mobile message service',
+                onTap: () async {
+                  Navigator.of(sheetCtx).pop();
+                  final smsUri = Uri(
+                    scheme: 'sms',
+                    path: venue.cleanPhoneNumber,
+                  );
+                  if (await canLaunchUrl(smsUri)) {
+                    await launchUrl(smsUri);
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
 
             // 4. Socials & Instagram
-            _SupportOptionTile(
-              icon: Icons.camera_alt_rounded,
-              iconColor: const Color(0xFFE1306C),
-              title: 'Instagram & Socials',
-              subtitle: 'View photos, vibe & follow ${venue.title}',
-              onTap: () async {
-                Navigator.of(sheetCtx).pop();
-                await launchVenueSocials(context, venue);
-              },
-            ),
-
-            const SizedBox(height: 10),
+            if (hasInstagram) ...[
+              _SupportOptionTile(
+                icon: Icons.camera_alt_rounded,
+                iconColor: const Color(0xFFE1306C),
+                title: 'Instagram & Socials',
+                subtitle: 'View photos, vibe & follow ${venue.title}',
+                onTap: () async {
+                  Navigator.of(sheetCtx).pop();
+                  await launchVenueSocials(context, venue);
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
 
             // 5. Email Concierge Option (Opens Mail App Chooser)
-            _SupportOptionTile(
-              icon: Icons.email_rounded,
-              iconColor: const Color(0xFF007AFF),
-              title: 'Email Concierge',
-              subtitle: venue.supportEmail,
-              onTap: () async {
-                Navigator.of(sheetCtx).pop();
-                await launchVenueEmail(context, venue);
-              },
-            ),
+            if (hasEmail)
+              _SupportOptionTile(
+                icon: Icons.email_rounded,
+                iconColor: const Color(0xFF007AFF),
+                title: 'Email Concierge',
+                subtitle: venue.supportEmail,
+                onTap: () async {
+                  Navigator.of(sheetCtx).pop();
+                  await launchVenueEmail(context, venue);
+                },
+              ),
           ],
         ),
       ),
