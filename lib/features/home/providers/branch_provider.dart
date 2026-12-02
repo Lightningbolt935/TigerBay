@@ -10,16 +10,17 @@ final supabaseClientProvider = Provider<SupabaseClient>((ref) {
   return Supabase.instance.client;
 });
 
-// ── Fetch all active branches ─────────────────────────────────────────────────
-// Emits cached branches immediately on Frame 1, revalidating silently in background.
+// ── Fetch all active branches + listen for live Supabase updates ────────────
 final branchListProvider = StreamProvider<List<Branch>>((ref) async* {
   final cached = ContentCacheService.getCachedBranches();
   if (cached.isNotEmpty) {
     yield cached;
   }
 
+  final client = ref.watch(supabaseClientProvider);
+
+  // 1. Immediate fresh REST fetch
   try {
-    final client = ref.watch(supabaseClientProvider);
     final response = await client
         .from('branches')
         .select()
@@ -30,15 +31,30 @@ final branchListProvider = StreamProvider<List<Branch>>((ref) async* {
         .map((row) => Branch.fromJson(row as Map<String, dynamic>))
         .toList();
 
-    if (fresh.isNotEmpty) {
-      ContentCacheService.cacheBranches(fresh);
-      yield fresh;
-    }
+    ContentCacheService.cacheBranches(fresh);
+    yield fresh;
   } catch (_) {
     if (cached.isEmpty) {
-      yield Branch.defaultBranches;
+      yield const <Branch>[];
     }
   }
+
+  // 2. Realtime stream so edits in the admin portal reflect immediately
+  try {
+    final stream = client
+        .from('branches')
+        .stream(primaryKey: ['id'])
+        .order('title');
+
+    await for (final rows in stream) {
+      final live = rows
+          .map((row) => Branch.fromJson(row))
+          .where((b) => b.isActive)
+          .toList();
+      ContentCacheService.cacheBranches(live);
+      yield live;
+    }
+  } catch (_) {}
 });
 
 // ── Active session branch (int id, nullable) ──────────────────────────────────
@@ -52,11 +68,10 @@ final activeBranchProvider = Provider<Branch?>((ref) {
   return branchListAsync.maybeWhen(
     data: (branches) {
       if (branchId == null) return null;
-      try {
-        return branches.firstWhere((b) => b.id == branchId);
-      } catch (_) {
-        return null;
+      for (final b in branches) {
+        if (b.id == branchId) return b;
       }
+      return null;
     },
     orElse: () => null,
   );
@@ -84,7 +99,8 @@ class VenueSelectionState {
   }) {
     return VenueSelectionState(
       isSubmitting: isSubmitting ?? this.isSubmitting,
-      tappedBranchId: clearTapped ? null : (tappedBranchId ?? this.tappedBranchId),
+      tappedBranchId:
+          clearTapped ? null : (tappedBranchId ?? this.tappedBranchId),
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -161,7 +177,7 @@ final needsVenueSelectionProvider = FutureProvider<bool>((ref) async {
 
 // ── User profile raw map (for last_selected_branch_id lookup) ─────────────
 
-final userProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
+final userProfileProvider = FutureProvider?>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   final userId = client.auth.currentUser?.id;
   if (userId == null) return null;
@@ -175,11 +191,7 @@ final userProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   return response;
 });
 
-// ── One-Time Init Session Branch Controller ───────────────────────────────
-//
-// Reads the user's profile `last_selected_branch_id` exactly once on app
-// launch. After initialization, local `changeBranch` calls update state
-// without re-triggering the profile fetch.
+// ── Session Branch Controller (Keeps Selected Branch Fresh on Live Edits) ───
 
 class SelectedBranchNotifier extends Notifier<Branch?> {
   bool _isInitialized = false;
@@ -187,16 +199,28 @@ class SelectedBranchNotifier extends Notifier<Branch?> {
 
   @override
   Branch? build() {
-    if (_isInitialized) return _lastResolved;
+    final branchesAsync = ref.watch(branchListProvider);
+    final cachedBranches = ContentCacheService.getCachedBranches();
+    final branchList = branchesAsync.valueOrNull ?? cachedBranches;
+
+    if (_isInitialized) {
+      if (_lastResolved != null && branchList.isNotEmpty) {
+        for (final b in branchList) {
+          if (b.id == _lastResolved!.id) {
+            _lastResolved = b;
+            return b;
+          }
+        }
+      }
+      return _lastResolved;
+    }
 
     Branch? initialBranch;
     try {
-      // 1. Immediately check cached selection and branches for 0ms initial render
-      final cachedBranches = ContentCacheService.getCachedBranches();
       final cachedBranchId = ContentCacheService.getCachedSelectedBranchId();
 
-      if (cachedBranchId != null && cachedBranches.isNotEmpty) {
-        for (final b in cachedBranches) {
+      if (cachedBranchId != null && branchList.isNotEmpty) {
+        for (final b in branchList) {
           if (b.id == cachedBranchId) {
             initialBranch = b;
             break;
@@ -204,10 +228,7 @@ class SelectedBranchNotifier extends Notifier<Branch?> {
         }
       }
 
-      final branchesAsync = ref.watch(branchListProvider);
       final profileAsync = ref.watch(userProfileProvider);
-
-      final branchList = branchesAsync.valueOrNull ?? cachedBranches;
       final profile = profileAsync.valueOrNull;
 
       if (branchList.isNotEmpty && profile != null) {
@@ -272,10 +293,6 @@ final selectedBranchProvider =
 );
 
 // ── Branch-filtered menu dishes ───────────────────────────────────────────────
-//
-// Accepts a nullable int branchId (from selectedBranch?.id).
-// When non-null: returns dishes for that branch OR global dishes (branch_id IS NULL).
-// When null: returns all available dishes unfiltered.
 
 final menuForBranchProvider =
     FutureProvider.family<List<MenuItemModel>, int?>((ref, branchId) async {
@@ -301,8 +318,6 @@ final menuForBranchProvider =
 });
 
 // ── Branch-filtered rewards ───────────────────────────────────────────────────
-//
-// Same pattern: branch-specific OR global rewards (branch_id IS NULL).
 
 final rewardsForBranchProvider =
     FutureProvider.family<List<RewardItem>, int?>((ref, branchId) async {
