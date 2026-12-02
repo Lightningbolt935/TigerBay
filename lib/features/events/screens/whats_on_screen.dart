@@ -14,6 +14,7 @@ import 'package:tigerbay_app/features/home/providers/home_provider.dart';
 import 'package:tigerbay_app/features/packages/screens/packages_screen.dart';
 import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
 import 'package:tigerbay_app/shared/widgets/tiger_bay_emblem.dart';
+import 'package:tigerbay_app/shared/widgets/tigerbay_brand_header.dart';
 
 class WhatsOnScreen extends ConsumerStatefulWidget {
   const WhatsOnScreen({super.key});
@@ -31,28 +32,6 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
 
   int _selectedSegment = 0; // 0 = What's On, 1 = VIP Packages, 2 = Offers
   String _selectedCategory = 'All';
-
-  String get _headerTitle {
-    switch (_selectedSegment) {
-      case 1:
-        return 'VIP Packages';
-      case 2:
-        return 'Offers';
-      default:
-        return "What's On";
-    }
-  }
-
-  String get _headerSubtitle {
-    switch (_selectedSegment) {
-      case 1:
-        return 'PRIVATE CELEBRATIONS';
-      case 2:
-        return 'EXCLUSIVE MEMBER OFFERS';
-      default:
-        return 'TIGERBAY CURATED EVENTS';
-    }
-  }
 
   Widget _buildSegmentPill(int index, String label) {
     final isSelected = _selectedSegment == index;
@@ -119,10 +98,14 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: 68,
-        leading: Navigator.of(context).canPop()
-            ? Padding(
-                padding: const EdgeInsets.only(left: 14, top: 8, bottom: 8),
+        toolbarHeight: 70,
+        automaticallyImplyLeading: false,
+        titleSpacing: 20,
+        title: Row(
+          children: [
+            if (Navigator.of(context).canPop())
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
                 child: AppleTouchFeedback(
                   onTap: () => Navigator.of(context).pop(),
                   child: Container(
@@ -140,33 +123,14 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
                         color: _ivoryText, size: 16),
                   ),
                 ),
-              )
-            : const Padding(
-                padding: EdgeInsets.only(left: 20),
-                child: Center(
-                  child: TigerBayEmblem(size: 38),
-                ),
               ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              _headerTitle,
-              style: AppTypography.sfPro(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
-                color: _ivoryText,
-              ),
-            ),
-            Text(
-              _headerSubtitle,
-              style: AppTypography.sfPro(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.5,
-                color: _champagne,
+            const TigerBayEmblem(size: 44),
+            const SizedBox(width: 12),
+            const Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: TigerBayWordmark(height: 42),
               ),
             ),
           ],

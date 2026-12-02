@@ -14,6 +14,7 @@ import 'package:tigerbay_app/features/profile/providers/membership_provider.dart
 import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
 import 'package:tigerbay_app/shared/widgets/luxury_celebration_dialog.dart';
 import 'package:tigerbay_app/shared/widgets/tiger_bay_emblem.dart';
+import 'package:tigerbay_app/shared/widgets/tigerbay_brand_header.dart';
 
 /// ═══════════════════════════════════════════════════════════════════════════
 /// TigerBay International — Membership Paywall Screen
@@ -517,32 +518,16 @@ class _MembershipPaywallScreenState
           ),
           const SizedBox(width: 12),
           const TigerBayEmblem(
-            size: 40,
+            size: 44,
             fallbackIcon: CupertinoIcons.flame_fill,
           ),
           const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'TigerBay',
-                style: AppTypography.sfPro(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFFE2231A),
-                  letterSpacing: -0.3,
-                ),
-              ),
-              Text(
-                'PRIVILEGE CLUB',
-                style: AppTypography.sfPro(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFFD4AF37),
-                  letterSpacing: 1.8,
-                ),
-              ),
-            ],
+          const Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: TigerBayWordmark(height: 42),
+            ),
           ),
         ],
       ),

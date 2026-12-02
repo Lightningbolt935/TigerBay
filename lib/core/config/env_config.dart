@@ -130,8 +130,8 @@ class EnvConfig {
   }
 
   // ── App Version & Store Metadata ───────────────────────────────────────────
-  static const String appVersion = '2.5.1';
-  static const String buildNumber = '152';
+  static const String appVersion = '2.5.2';
+  static const String buildNumber = '153';
   static const String iosAppId = '6823727724';
   static const String androidPackageName = 'com.tigerbay.tigerbay_app';
   static const String iosBundleId = 'com.tigerbay.tigerbayApp';

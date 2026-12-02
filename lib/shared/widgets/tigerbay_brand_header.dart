@@ -5,6 +5,32 @@ import 'package:tigerbay_app/core/constants/app_routes.dart';
 import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/shared/widgets/tiger_bay_emblem.dart';
 
+/// Clean calligraphic TigerBay wordmark graphic shared across headers & auth.
+class TigerBayWordmark extends StatelessWidget {
+  final double height;
+  final AlignmentGeometry alignment;
+
+  const TigerBayWordmark({
+    super.key,
+    this.height = 42,
+    this.alignment = Alignment.centerLeft,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'TigerBay',
+      child: Image.asset(
+        'assets/images/tigerbay_wordmark.png',
+        height: height,
+        fit: BoxFit.contain,
+        alignment: alignment,
+        filterQuality: FilterQuality.high,
+      ),
+    );
+  }
+}
+
 /// ═══════════════════════════════════════════════════════════════════════════
 /// TigerBay International — Apple Obsidian Brand Header Widget
 /// ═══════════════════════════════════════════════════════════════════════════
@@ -27,6 +53,8 @@ class TigerBayBrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasSubtitle = subtitle != null && subtitle!.trim().isNotEmpty;
+
     return Container(
       color: _obsidianBg,
       padding: EdgeInsets.only(
@@ -69,38 +97,38 @@ class TigerBayBrandHeader extends StatelessWidget {
             ),
 
           // Softly Blended TigerBay Emblem
-          const TigerBayEmblem(size: 38),
+          const TigerBayEmblem(size: 44),
 
-          const SizedBox(width: 11),
+          const SizedBox(width: 12),
 
-          // Brand text stack (Unified SF Pro)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Semantics(
-                label: 'TigerBay',
-                child: Image.asset(
-                  'assets/images/tigerbay_wordmark.png',
-                  height: 24,
-                  fit: BoxFit.contain,
+          // Brand logo stack cleanly matched with the Tiger crest
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Align(
                   alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: TigerBayWordmark(height: 42),
+                  ),
                 ),
-              ),
-              Text(
-                (subtitle ?? 'INTERNATIONAL').toUpperCase(),
-                style: AppTypography.sfPro(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w600,
-                  color: _champagne,
-                  letterSpacing: 2.0,
-                  height: 1.2,
-                ),
-              ),
-            ],
+                if (hasSubtitle)
+                  Text(
+                    subtitle!.trim().toUpperCase(),
+                    style: AppTypography.sfPro(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w600,
+                      color: _champagne,
+                      letterSpacing: 2.0,
+                      height: 1.2,
+                    ),
+                  ),
+              ],
+            ),
           ),
-
-          const Spacer(),
 
           if (actions != null) ...actions!,
         ],

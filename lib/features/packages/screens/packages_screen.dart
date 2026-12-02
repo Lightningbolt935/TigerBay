@@ -10,6 +10,7 @@ import 'package:tigerbay_app/features/home/providers/home_provider.dart';
 import 'package:tigerbay_app/features/packages/providers/packages_provider.dart';
 import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
 import 'package:tigerbay_app/shared/widgets/tiger_bay_emblem.dart';
+import 'package:tigerbay_app/shared/widgets/tigerbay_brand_header.dart';
 
 class PackagesScreen extends ConsumerWidget {
   const PackagesScreen({super.key});
@@ -30,10 +31,14 @@ class PackagesScreen extends ConsumerWidget {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: 68,
-        leading: Navigator.of(context).canPop()
-            ? Padding(
-                padding: const EdgeInsets.only(left: 14, top: 8, bottom: 8),
+        toolbarHeight: 70,
+        automaticallyImplyLeading: false,
+        titleSpacing: 20,
+        title: Row(
+          children: [
+            if (Navigator.of(context).canPop())
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
                 child: AppleTouchFeedback(
                   onTap: () => Navigator.of(context).pop(),
                   child: Container(
@@ -51,36 +56,17 @@ class PackagesScreen extends ConsumerWidget {
                         color: _ivoryText, size: 16),
                   ),
                 ),
-              )
-            : const Padding(
-                padding: EdgeInsets.only(left: 20),
-                child: Center(
-                  child: TigerBayEmblem(
-                    size: 38,
-                    fallbackIcon: CupertinoIcons.gift,
-                  ),
-                ),
               ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'VIP Packages',
-              style: AppTypography.sfPro(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
-                color: _ivoryText,
-              ),
+            const TigerBayEmblem(
+              size: 44,
+              fallbackIcon: CupertinoIcons.gift,
             ),
-            Text(
-              'PRIVATE CELEBRATIONS',
-              style: AppTypography.sfPro(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.5,
-                color: _champagne,
+            const SizedBox(width: 12),
+            const Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: TigerBayWordmark(height: 42),
               ),
             ),
           ],

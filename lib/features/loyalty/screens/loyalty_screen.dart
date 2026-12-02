@@ -8,6 +8,7 @@ import '../../../core/constants/app_routes.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/apple_touch_feedback.dart';
 import '../../../shared/widgets/tiger_bay_emblem.dart';
+import '../../../shared/widgets/tigerbay_brand_header.dart';
 import '../../auth/providers/profile_state_provider.dart';
 import '../../profile/providers/membership_provider.dart';
 import '../providers/loyalty_provider.dart';
@@ -40,36 +41,19 @@ class LoyaltyScreen extends ConsumerWidget {
             elevation: 0,
             centerTitle: false,
             titleSpacing: 20,
-            title: Row(
+            title: const Row(
               children: [
-                const TigerBayEmblem(
-                  size: 38,
+                TigerBayEmblem(
+                  size: 44,
                   fallbackIcon: CupertinoIcons.creditcard_fill,
                 ),
-                const SizedBox(width: 11),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Wallet',
-                      style: AppTypography.sfPro(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.4,
-                        color: const Color(0xFFF5F5F7),
-                      ),
-                    ),
-                    Text(
-                      'DIGITAL PASS & STRIPES',
-                      style: AppTypography.sfPro(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.4,
-                        color: const Color(0xFFD4AF37),
-                      ),
-                    ),
-                  ],
+                SizedBox(width: 12),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: TigerBayWordmark(height: 42),
+                  ),
                 ),
               ],
             ),

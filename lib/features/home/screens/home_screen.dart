@@ -13,16 +13,15 @@ import 'package:tigerbay_app/core/services/content_cache_service.dart';
 import 'package:tigerbay_app/core/theme/app_typography.dart';
 import 'package:tigerbay_app/data/models/branch_model.dart';
 import 'package:tigerbay_app/data/models/booking_model.dart';
-import 'package:tigerbay_app/features/auth/providers/profile_state_provider.dart';
 import 'package:tigerbay_app/features/bookings/providers/booking_provider.dart';
 import 'package:tigerbay_app/features/home/providers/branch_gallery_provider.dart';
 import 'package:tigerbay_app/features/home/providers/home_provider.dart';
 import 'package:tigerbay_app/features/home/widgets/venue_dashboard_card.dart';
 import 'package:tigerbay_app/features/notifications/providers/user_notifications_provider.dart';
-import 'package:tigerbay_app/features/profile/providers/membership_provider.dart';
 import 'package:tigerbay_app/features/venue/screens/venue_landing_screen.dart';
 import 'package:tigerbay_app/shared/widgets/apple_touch_feedback.dart';
 import 'package:tigerbay_app/shared/widgets/tiger_bay_emblem.dart';
+import 'package:tigerbay_app/shared/widgets/tigerbay_brand_header.dart';
 
 /// ═══════════════════════════════════════════════════════════════════════════
 /// TigerBay International — Apple Obsidian Ultra-Luxury Landing Hub
@@ -40,21 +39,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final branchesAsync = ref.watch(branchesProvider);
     final selectedBranch = ref.watch(selectedBranchProvider);
-    final profile = ref.watch(userProfileProvider);
-    final tiersAsync = ref.watch(membershipTiersProvider);
     final unreadCount = ref.watch(unreadNotificationCountProvider);
-
-    String tierName = 'VIP MEMBER';
-    final tiers =
-        tiersAsync.valueOrNull ?? ContentCacheService.getCachedMembershipTiers();
-    if (profile?.membershipTierId != null && tiers.isNotEmpty) {
-      for (final t in tiers) {
-        if (t.id == profile!.membershipTierId) {
-          tierName = t.name.toUpperCase();
-          break;
-        }
-      }
-    }
 
     final branchList =
         branchesAsync.valueOrNull ?? ContentCacheService.getCachedBranches();
@@ -95,59 +80,15 @@ class HomeScreen extends ConsumerWidget {
                     // Softly Blended TigerBay Emblem (No Hard Square Outline)
                     const TigerBayEmblem(size: 44),
                     const SizedBox(width: 12),
-                    // Clean Editorial Wordmark + Tappable Gold Status Line
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Semantics(
-                            label: 'TigerBay',
-                            child: Image.asset(
-                              'assets/images/tigerbay_wordmark.png',
-                              height: 28,
-                              fit: BoxFit.contain,
-                              alignment: Alignment.centerLeft,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          AppleTouchFeedback(
-                            onTap: () => context.go(AppRoutes.loyalty),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 5,
-                                  height: 5,
-                                  decoration: const BoxDecoration(
-                                    color: _champagne,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    '$tierName · ${profile?.stripsBalance ?? 0} Stripes',
-                                    style: AppTypography.sfPro(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: 0.6,
-                                      color: _champagne,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                const SizedBox(width: 3),
-                                const Icon(
-                                  CupertinoIcons.chevron_right,
-                                  size: 10,
-                                  color: _champagne,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                    // Enlarged Editorial Wordmark Matched to Tiger Crest
+                    const Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: TigerBayWordmark(height: 42),
+                        ),
                       ),
                     ),
 
@@ -1097,7 +1038,7 @@ class _GalleryPhotoCardState extends State<_GalleryPhotoCard> {
   @override
   Widget build(BuildContext context) {
     final controller = _videoController;
-    final double cardHeight = 268.0;
+    const double cardHeight = 268.0;
     final double videoAspect =
         (_isVideoReady && controller != null && controller.value.aspectRatio > 0)
             ? controller.value.aspectRatio
@@ -1274,6 +1215,7 @@ class _GalleryDetailModalBodyState extends State<_GalleryDetailModalBody> {
     _controller = controller;
     try {
       await controller.initialize();
+      if (!mounted || _controller != controller) return;
       await controller.setLooping(true);
       await controller.setVolume(1.0);
       await controller.play();

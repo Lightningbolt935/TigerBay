@@ -101,7 +101,6 @@ void main() {
 
     expect(find.bySemanticsLabel('TigerBay'), findsOneWidget);
     expect(find.text('Reserve a Table'), findsOneWidget);
-    expect(find.textContaining('GOLD'), findsOneWidget);
-    expect(find.textContaining('420 Stripes'), findsOneWidget);
+    expect(find.textContaining('Stripes'), findsNothing);
   });
 }

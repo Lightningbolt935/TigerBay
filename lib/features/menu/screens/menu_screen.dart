@@ -51,7 +51,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
       backgroundColor: const Color(0xFF050507),
       body: Column(
         children: [
-          const TigerBayBrandHeader(subtitle: 'CULINARY & LOUNGE'),
+          const TigerBayBrandHeader(),
 
           // ── 1. Search Bar & Venue Branch Selector Row ─────────────────────
           Padding(
