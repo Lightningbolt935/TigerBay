@@ -46,11 +46,13 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final images = item.images.isNotEmpty
-        ? item.images
-        : (item.imageUrl != null && item.imageUrl!.isNotEmpty
-            ? [item.imageUrl!]
-            : <String>[]);
+    final images = (item.images.isNotEmpty
+            ? item.images
+            : (item.imageUrl != null && item.imageUrl!.trim().isNotEmpty
+                ? [item.imageUrl!]
+                : <String>[]))
+        .where((u) => u.trim().isNotEmpty)
+        .toList();
 
     return AppleTouchFeedback(
       onTap: widget.onTap,
@@ -75,7 +77,7 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ── 1. Cinematic Visual Header (Hero Image / Carousel) ──────
-            _buildVisualHeader(images),
+            if (images.isNotEmpty) _buildVisualHeader(images),
 
             // ── 2. Editorial Dish Details & Pricing ─────────────────────
             Padding(
@@ -158,6 +160,26 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
+                            if (images.isEmpty && item.hasDiscount)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFD4AF37),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '${item.discountPercentage}% OFF',
+                                  style: AppTypography.sfPro(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.6,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                              ),
                             if (item.variants.isNotEmpty)
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -228,20 +250,18 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
         fit: StackFit.expand,
         children: [
           // Background Image or Multi-Image Carousel
-          images.isEmpty
-              ? _buildPlaceholderImage()
-              : images.length == 1
-                  ? _buildSingleNetworkImage(images.first)
-                  : PageView.builder(
-                      controller: _pageController,
-                      itemCount: images.length,
-                      onPageChanged: (index) {
-                        setState(() => _currentImageIndex = index);
-                      },
-                      itemBuilder: (context, index) {
-                        return _buildSingleNetworkImage(images[index]);
-                      },
-                    ),
+          images.length == 1
+              ? _buildSingleNetworkImage(images.first)
+              : PageView.builder(
+                  controller: _pageController,
+                  itemCount: images.length,
+                  onPageChanged: (index) {
+                    setState(() => _currentImageIndex = index);
+                  },
+                  itemBuilder: (context, index) {
+                    return _buildSingleNetworkImage(images[index]);
+                  },
+                ),
 
           // Vignette Gradient (seamless bottom fade into card body)
           DecoratedBox(
@@ -359,36 +379,12 @@ class _BeautifulMenuCardState extends State<BeautifulMenuCard> {
     return CachedNetworkImage(
       imageUrl: url,
       fit: BoxFit.cover,
+      memCacheWidth: 720,
       placeholder: (_, __) => Container(
         color: const Color(0xFF16161B),
       ),
-      errorWidget: (_, __, ___) => _buildPlaceholderImage(),
-    );
-  }
-
-  Widget _buildPlaceholderImage() {
-    return Container(
-      color: const Color(0xFF16161B),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.restaurant_rounded,
-              color: const Color(0xFFD4AF37).withValues(alpha: 0.4),
-              size: 36,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Tiger Bay Dining',
-              style: AppTypography.sfPro(
-                fontSize: 11,
-                color: const Color(0xFF8E8E93),
-                letterSpacing: 0.5,
-              ),
-            ),
-          ],
-        ),
+      errorWidget: (_, __, ___) => Container(
+        color: const Color(0xFF16161B),
       ),
     );
   }

@@ -362,7 +362,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                 debugPrint('[TigerBay Router] Branch parse error: $e');
               }
             }
-            return draft.homeSite ?? Branch.defaultBranches.first;
+            return draft.homeSite ??
+                Branch.defaultBranches.firstOrNull ??
+                const Branch(
+                  id: 1,
+                  title: 'TigerBay',
+                  name: 'TigerBay',
+                  imageUrl: '',
+                );
           }
 
           final homeSite = parseBranch(extraMap?['homeSite']);

@@ -87,7 +87,13 @@ class _RegistrationVerificationScreenState
   Branch get effectiveHomeSite {
     return widget.homeSite ??
         ref.read(registrationDraftProvider).homeSite ??
-        Branch.defaultBranches.first;
+        Branch.defaultBranches.firstOrNull ??
+        const Branch(
+          id: 1,
+          title: 'TigerBay',
+          name: 'TigerBay',
+          imageUrl: '',
+        );
   }
 
   @override

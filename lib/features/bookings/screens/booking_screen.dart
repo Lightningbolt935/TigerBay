@@ -74,7 +74,14 @@ class _BookingScreenState extends ConsumerState<BookingScreen>
     if (selected != null) return selected;
     final list = ref.read(branchesProvider).valueOrNull ??
         ContentCacheService.getCachedBranches();
-    return list.isNotEmpty ? list.first : Branch.defaultBranches.first;
+    return list.firstOrNull ??
+        Branch.defaultBranches.firstOrNull ??
+        const Branch(
+          id: 1,
+          title: 'TigerBay',
+          name: 'TigerBay',
+          imageUrl: '',
+        );
   }
 
   void _handleBack(BuildContext context) {
@@ -665,7 +672,16 @@ class _BookingScreenState extends ConsumerState<BookingScreen>
     final branchList =
         branches.valueOrNull ?? ContentCacheService.getCachedBranches();
     final effectiveBranch = selectedBranch ??
-        (branchList.isNotEmpty ? branchList.first : Branch.defaultBranches.first);
+        branchList.firstOrNull ??
+        Branch.defaultBranches.firstOrNull;
+    if (effectiveBranch == null) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF050507),
+        body: Center(
+          child: CupertinoActivityIndicator(color: Color(0xFFD4AF37)),
+        ),
+      );
+    }
 
     // Resolve the DMN venue ID from the effective branch title.
     final venueId = DmnConfig.getDmnVenueId(effectiveBranch.title);
@@ -836,7 +852,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen>
                             : Branch.defaultBranches;
                         final activeId = list.any((b) => b.id == effectiveBranch.id)
                             ? effectiveBranch.id
-                            : list.first.id;
+                            : (list.firstOrNull?.id ?? effectiveBranch.id);
                         return DropdownButtonHideUnderline(
                           child: DropdownButton<int>(
                             value: activeId,

@@ -40,37 +40,6 @@ class _VenueLandingScreenState extends ConsumerState<VenueLandingScreen> {
   int _currentImageIndex = 0;
   Timer? _autoSlideTimer;
 
-  static const List<Map<String, String>> _curatedExperiences = [
-    {
-      'title': 'Signature Mixology',
-      'category': 'DRINKS',
-      'url':
-          'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&q=80',
-      'description': 'Artisan cocktails & botanical infusions.',
-    },
-    {
-      'title': 'Savacco VIP Shisha',
-      'category': 'SHISHA',
-      'url':
-          'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800&q=80',
-      'description': 'Exclusive Savacco & Russian pipe blends.',
-    },
-    {
-      'title': 'Charcoal Grill & Cuisine',
-      'category': 'DINING',
-      'url':
-          'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=800&q=80',
-      'description': 'Sizzling tandoor & Indo-Chinese plates.',
-    },
-    {
-      'title': 'Private VIP Booths',
-      'category': 'LOUNGE',
-      'url':
-          'https://images.unsplash.com/photo-1572116469696-31de0f17cc34?w=800&q=80',
-      'description': 'Low-lit leather booths & curated DJs.',
-    },
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -105,11 +74,22 @@ class _VenueLandingScreenState extends ConsumerState<VenueLandingScreen> {
     final branchesAsync = ref.watch(branchesProvider);
     final branches = branchesAsync.valueOrNull ?? Branch.defaultBranches;
 
-    final Branch venue = widget.venue ??
-        branches.firstWhere(
-          (b) => b.id == widget.branchId,
-          orElse: () => ref.watch(selectedBranchProvider) ?? branches.first,
-        );
+    final Branch? resolvedVenue = widget.venue ??
+        branches.cast<Branch?>().firstWhere(
+              (b) => b?.id == widget.branchId,
+              orElse: () =>
+                  ref.watch(selectedBranchProvider) ??
+                  (branches.isNotEmpty ? branches.first : null),
+            );
+    if (resolvedVenue == null) {
+      return const Scaffold(
+        backgroundColor: _obsidianBg,
+        body: Center(
+          child: CupertinoActivityIndicator(color: _champagne),
+        ),
+      );
+    }
+    final Branch venue = resolvedVenue;
 
     final images = venue.effectiveImages;
 
@@ -455,60 +435,9 @@ class _VenueLandingScreenState extends ConsumerState<VenueLandingScreen> {
             ),
           ),
 
-          const SliverToBoxAdapter(child: SizedBox(height: 26)),
-
-          // ── 4. Curated Venue Atmosphere ─────────────────────────────────────
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Signature Experiences',
-                    style: AppTypography.sfPro(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.4,
-                      color: _ivoryText,
-                    ),
-                  ),
-                  AppleTouchFeedback(
-                    onTap: () => context.push(AppRoutes.whatsOn),
-                    child: Text(
-                      "What's On ›",
-                      style: AppTypography.sfPro(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: _champagne,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 190,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                physics: const BouncingScrollPhysics(),
-                itemCount: _curatedExperiences.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (context, index) =>
-                    _ExperienceCard(item: _curatedExperiences[index]),
-              ),
-            ),
-          ),
-
           const SliverToBoxAdapter(child: SizedBox(height: 22)),
 
-          // ── 5. Calm Two-Row Quick Links (What's On / VIP Packages) ──────────
+          // ── 4. Calm Two-Row Quick Links (VIP Packages / Explore Menu) ───────
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -593,97 +522,6 @@ class _VenueLandingScreenState extends ConsumerState<VenueLandingScreen> {
           ),
 
           const SliverToBoxAdapter(child: SizedBox(height: 48)),
-        ],
-      ),
-    );
-  }
-}
-
-class _ExperienceCard extends StatelessWidget {
-  final Map<String, String> item;
-  const _ExperienceCard({required this.item});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 210,
-      decoration: BoxDecoration(
-        color: _VenueLandingScreenState._tonalSurface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.5,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: CachedNetworkImage(
-              imageUrl: item['url']!,
-              fit: BoxFit.cover,
-              placeholder: (_, __) =>
-                  Container(color: const Color(0xFF16161B)),
-              errorWidget: (_, __, ___) =>
-                  Container(color: const Color(0xFF16161B)),
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: 0.10),
-                    Colors.black.withValues(alpha: 0.88),
-                  ],
-                  stops: const [0.35, 1.0],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 12,
-            left: 14,
-            right: 14,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  item['category']!,
-                  style: AppTypography.sfPro(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.2,
-                    color: _VenueLandingScreenState._champagne,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  item['title']!,
-                  style: AppTypography.sfPro(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: _VenueLandingScreenState._ivoryText,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  item['description']!,
-                  style: AppTypography.sfPro(
-                    fontSize: 11.5,
-                    color: Colors.white70,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

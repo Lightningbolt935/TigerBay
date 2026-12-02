@@ -59,7 +59,15 @@ class HomeScreen extends ConsumerWidget {
         branchesAsync.valueOrNull ?? ContentCacheService.getCachedBranches();
     final effectiveBranches =
         branchList.isNotEmpty ? branchList : Branch.defaultBranches;
-    final currentVenue = selectedBranch ?? effectiveBranches.first;
+    final currentVenue = selectedBranch ?? effectiveBranches.firstOrNull;
+    if (currentVenue == null) {
+      return const Scaffold(
+        backgroundColor: _obsidianBg,
+        body: Center(
+          child: CupertinoActivityIndicator(color: _champagne),
+        ),
+      );
+    }
 
     // Filter strictly for future upcoming bookings and sort by earliest first
     final bookingsAsync = ref.watch(userBookingsStreamProvider);
@@ -418,44 +426,51 @@ class _VenueHeroShowcaseState extends State<_VenueHeroShowcase> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   buildLiveStatusPill(widget.venue),
-                  AppleTouchFeedback(
-                    onTap: widget.onSwitchVenue,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(100),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.52),
-                            borderRadius: BorderRadius.circular(100),
-                            border: Border.all(
-                              color:
-                                  HomeScreen._champagne.withValues(alpha: 0.32),
-                              width: 0.6,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: AppleTouchFeedback(
+                      onTap: widget.onSwitchVenue,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(100),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
                             ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                widget.venue.title,
-                                style: AppTypography.sfPro(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: HomeScreen._ivoryText,
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.52),
+                              borderRadius: BorderRadius.circular(100),
+                              border: Border.all(
+                                color: HomeScreen._champagne
+                                    .withValues(alpha: 0.32),
+                                width: 0.6,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    widget.venue.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.sfPro(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: HomeScreen._ivoryText,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 4),
-                              const Icon(
-                                CupertinoIcons.chevron_down,
-                                color: HomeScreen._champagne,
-                                size: 12,
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  CupertinoIcons.chevron_down,
+                                  color: HomeScreen._champagne,
+                                  size: 12,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -1034,6 +1049,7 @@ class _GalleryPhotoCard extends StatelessWidget {
               child: CachedNetworkImage(
                 imageUrl: card.imageUrl,
                 fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
                 memCacheWidth: 640,
                 fadeInDuration: const Duration(milliseconds: 180),
                 fadeOutDuration: const Duration(milliseconds: 120),
@@ -1121,12 +1137,13 @@ void _showPhotoDetailModal(BuildContext context, _GalleryCardData card) {
   HapticFeedback.lightImpact();
   showModalBottomSheet<void>(
     context: context,
+    isScrollControlled: true,
     backgroundColor: const Color(0xFF121215),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
     builder: (ctx) => SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1143,25 +1160,32 @@ void _showPhotoDetailModal(BuildContext context, _GalleryCardData card) {
               ),
             ),
             const SizedBox(height: 18),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: CachedNetworkImage(
-                imageUrl: card.imageUrl,
-                height: 220,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                memCacheWidth: 900,
-                fadeInDuration: const Duration(milliseconds: 180),
-                placeholder: (_, __) => Container(
-                  height: 220,
-                  color: HomeScreen._tonalSurface,
+            Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(ctx).height * 0.56,
                 ),
-                errorWidget: (_, __, ___) => Container(
-                  height: 220,
-                  color: HomeScreen._tonalSurface,
-                  child: const Icon(
-                    CupertinoIcons.photo,
-                    color: Colors.white24,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: CachedNetworkImage(
+                    imageUrl: card.imageUrl,
+                    fit: BoxFit.contain,
+                    memCacheWidth: 1080,
+                    fadeInDuration: const Duration(milliseconds: 180),
+                    placeholder: (_, __) => Container(
+                      height: 220,
+                      width: double.infinity,
+                      color: HomeScreen._tonalSurface,
+                    ),
+                    errorWidget: (_, __, ___) => Container(
+                      height: 220,
+                      width: double.infinity,
+                      color: HomeScreen._tonalSurface,
+                      child: const Icon(
+                        CupertinoIcons.photo,
+                        color: Colors.white24,
+                      ),
+                    ),
                   ),
                 ),
               ),

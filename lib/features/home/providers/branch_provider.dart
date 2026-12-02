@@ -177,7 +177,7 @@ final needsVenueSelectionProvider = FutureProvider<bool>((ref) async {
 
 // ── User profile raw map (for last_selected_branch_id lookup) ─────────────
 
-final userProfileProvider = FutureProvider?>((ref) async {
+final userProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   final userId = client.auth.currentUser?.id;
   if (userId == null) return null;

@@ -17,14 +17,20 @@ import 'package:tigerbay_app/features/profile/providers/membership_provider.dart
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  const sampleBranch = Branch(
+    id: 1,
+    title: 'TigerBay Kingsbury',
+    name: 'TigerBay Kingsbury',
+    imageUrl: '',
+  );
+
   test('SelectedBranchNotifier initializes without reading uninitialized state',
       () {
     final container = ProviderContainer(
       overrides: [
-        bp.branchListProvider
-            .overrideWith((ref) => Stream.value(Branch.defaultBranches)),
+        bp.branchListProvider.overrideWith((ref) => Stream.value([sampleBranch])),
         bp.userProfileProvider.overrideWith((ref) async => {
-              'last_selected_branch_id': Branch.defaultBranches.first.id,
+              'last_selected_branch_id': sampleBranch.id,
             }),
       ],
     );
@@ -36,10 +42,10 @@ void main() {
 
     container
         .read(bp.selectedBranchProvider.notifier)
-        .changeBranch(Branch.defaultBranches.first);
+        .changeBranch(sampleBranch);
     expect(
       container.read(bp.selectedBranchProvider)?.id,
-      equals(Branch.defaultBranches.first.id),
+      equals(sampleBranch.id),
     );
   });
 
@@ -63,9 +69,9 @@ void main() {
       ProviderScope(
         overrides: [
           branchesProvider
-              .overrideWith((ref) => Stream.value(Branch.defaultBranches)),
+              .overrideWith((ref) => Stream.value([sampleBranch])),
           bp.branchListProvider
-              .overrideWith((ref) => Stream.value(Branch.defaultBranches)),
+              .overrideWith((ref) => Stream.value([sampleBranch])),
           bp.userProfileProvider
               .overrideWith((ref) async => {'last_selected_branch_id': 1}),
           userProfileProvider.overrideWithValue(activeProfile),

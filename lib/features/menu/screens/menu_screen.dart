@@ -612,11 +612,14 @@ class _DishDetailModalSheetState extends State<_DishDetailModalSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final images = widget.item.images.isNotEmpty
-        ? widget.item.images
-        : (widget.item.imageUrl != null && widget.item.imageUrl!.isNotEmpty
-            ? [widget.item.imageUrl!]
-            : <String>[]);
+    final images = (widget.item.images.isNotEmpty
+            ? widget.item.images
+            : (widget.item.imageUrl != null &&
+                    widget.item.imageUrl!.trim().isNotEmpty
+                ? [widget.item.imageUrl!]
+                : <String>[]))
+        .where((u) => u.trim().isNotEmpty)
+        .toList();
 
     return Container(
       decoration: const BoxDecoration(
